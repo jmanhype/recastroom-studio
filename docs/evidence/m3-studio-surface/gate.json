@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "state": "complete",
+  "failed_checks": [],
+  "hashes": {
+    "fixed_export_sha256": "aef5a1c57c6bc9432063bbd704eae3881458c4dc1e9216a84c39580e0f975fc5",
+    "imported_package_sha256": "d8314e94a4b01fc87d91cf18472e0f5bf69ee6289b866b78964c41a598efcd86",
+    "provenance_sha256": "03fa2a02b3c1c17dcc05253457beadd6dbc4b10436de1188024c3fd73e19b36c"
+  },
+  "checks": [
+    {"name": "valid_imported_recipe_package", "status": "pass"},
+    {"name": "deterministic_fresh_rerender_operation", "status": "pass"},
+    {"name": "durable_queue_after_restart", "status": "pass"},
+    {"name": "explicit_append_only_review_selection", "status": "pass"},
+    {"name": "immutable_exact_media_export", "status": "pass"},
+    {"name": "operator_media_review_artifacts", "status": "pass"},
+    {"name": "public_safe_deterministic_provenance", "status": "pass"},
+    {"name": "real_restart_browser_journey", "status": "pass"},
+    {"name": "scope_separates_v04", "status": "pass"},
+    {"name": "operator_final_acceptance", "status": "pass"}
+  ]
+}

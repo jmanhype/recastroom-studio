@@ -1,0 +1,34 @@
+{
+  "attempt_state": "completed",
+  "comparison_sha256": "2acbd1b45859ea7f3c394ce2d0a6b76c1303692355cf8c6c39cf337f01f01eed",
+  "counts": {
+    "attempts": 1,
+    "operations": 1,
+    "protected_outputs": 1,
+    "takes": 1
+  },
+  "database_sha256_after_restart": "bc9a0b52440b9c0154eb132d6fe681d665cb14223cb835c648a88c81dbdf4103",
+  "database_sha256_before_restart": "bc9a0b52440b9c0154eb132d6fe681d665cb14223cb835c648a88c81dbdf4103",
+  "frame_count": 24,
+  "labels": [
+    "native_camera_transform",
+    "local_ffmpeg",
+    "is_3d=false",
+    "NOT 3D novel-view"
+  ],
+  "output_sha256": "f04eb9ad3dc69a0557a74789e9e93f9a12cfbab9e26eaca5d34481afcbe091b1",
+  "preview_sha256": "f718e16938a6ca024bc116d117b2c93454adf1b84e521c689f40cdb06c6d9abf",
+  "schema_version": 1,
+  "scope": "original_sa_m4_native_camera",
+  "server_processes": 2,
+  "source_sha256": "2208c20f765c67042f6969f4564a2f2603fe66bbb9548282a6dfae19d77c2f64",
+  "spend": "none",
+  "viewport": {
+    "height": 72,
+    "output_height": 90,
+    "output_width": 160,
+    "width": 128,
+    "x": 32,
+    "y": 18
+  }
+}

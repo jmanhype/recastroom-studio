@@ -1,0 +1,83 @@
+{
+  "download_bytes": 64276,
+  "download_path": "fixed-edit.mp4",
+  "download_sha256": "eaa9e9029a0ae12705000a554c3c16e6ea81000c7ea83906c8205b93994b5a54",
+  "export": {
+    "asset_id": "6c78df19bde14bba81438f83bde7396e",
+    "checks_json": "{\"audio\":{\"boundary_policy\":\"nearest_absolute_source_sample_half_up\",\"channels\":1,\"content\":{\"decoded_delay_samples\":0,\"expected_samples\":48000,\"maximum_absolute_error\":327,\"mean_absolute_error\":4.7703125,\"measured_samples\":48128,\"outlier_ratio\":0.0},\"delay_policy\":\"aac_priming_bounded_signed_pcm_alignment\",\"maximum_delay_samples\":4096,\"output_codec\":[48000,1,\"aac\"],\"policy\":\"source_edit_map\",\"reference_intervals\":[{\"item\":0,\"source_end_sample\":48000,\"source_start_sample\":0}],\"source_codec\":\"aac\",\"source_sample_rate\":48000},\"authority\":[{\"decoder_keep\":{\"end\":24,\"start\":0},\"padding_removed\":0,\"qualification_id\":\"qual-sa-m3-whole-frame-v1-all-native\",\"qualification_scope\":\"qualified_zero_pad_offline_cpu; not n_minus_one, nonzero_pad, general_h3, or promoted_historical_keeper\",\"raw_graph_sha256\":\"62c1075cf367cc45758e2ca6583d1fe2cae20821435a0f7b36fabf2d3472ed6a\",\"recipe_id\":\"native-whole-frame\",\"recipe_version\":\"sa-m3-v1\",\"shot_id\":\"all-native\"}],\"edit_map\":{\"items\":[{\"decoder_keep\":null,\"input_sha256\":\"513c45b60ec472154d9f1b68d97e3ff9a74656d1c9197c39b0d2a05d09f98239\",\"kind\":\"retained_replay\",\"shot_id\":\"all-native\",\"source_range\":{\"end\":24,\"start\":0},\"take_id\":\"take-800e4165943b4f48b0803933e1048d32\",\"timeline_range\":{\"end\":24,\"start\":0}}],\"timebase\":{\"den\":24,\"num\":1}},\"ffmpeg\":{\"options\":{\"audio_codec\":\"aac\",\"raw_intermediate_pix_fmt\":\"bgr24\",\"timestamps\":\"reset_per_item_concat\",\"video_codec\":\"libx264\"},\"version\":\"ffmpeg version 8.0.1 Copyright (c) 2000-2025 the FFmpeg developers\"},\"integrity\":{\"output_sha256\":\"eaa9e9029a0ae12705000a554c3c16e6ea81000c7ea83906c8205b93994b5a54\",\"selected_sha256\":[\"513c45b60ec472154d9f1b68d97e3ff9a74656d1c9197c39b0d2a05d09f98239\"],\"source_sha256\":\"2208c20f765c67042f6969f4564a2f2603fe66bbb9548282a6dfae19d77c2f64\"},\"measurements\":{\"decoded\":[{\"candidate_frames\":24,\"candidate_pts\":1049,\"candidate_timebase\":{\"den\":24,\"num\":1},\"decoded_end\":24,\"decoded_start\":0,\"item\":0,\"kind\":\"retained_replay\"}],\"output_frames\":24,\"output_pts\":0,\"output_video_content\":{\"mean_absolute_error\":2.082681327160494,\"outlier_ratio\":0.000630787037037037},\"placement\":[{\"item\":0,\"timeline_end\":24,\"timeline_start\":0}]}}",
+    "id": "export-7684846ca88741988c6c66dfd3c73294",
+    "revision_id": "edit-17dbb1c4dbd044be8ec083a780f17eca",
+    "sha256": "eaa9e9029a0ae12705000a554c3c16e6ea81000c7ea83906c8205b93994b5a54",
+    "state": "completed"
+  },
+  "native_effect_post_count": 1,
+  "post_count": 5,
+  "project_id": "9a43be20383546df993ffbe85ff1288e",
+  "refusal_counts": {
+    "attempts": 0,
+    "edit_revisions": 0,
+    "exports": 0,
+    "operations": 0,
+    "provider_receipts": 0,
+    "reviews": 0,
+    "selection_events": 0,
+    "takes": 0
+  },
+  "requests": {
+    "all_loopback": true,
+    "artifact_download_count": 0,
+    "comparison_get_count": 2,
+    "methods": {
+      "GET": 64,
+      "POST": 5,
+      "PUT": 2
+    },
+    "total": 71
+  },
+  "schema_version": 1,
+  "scope": "original_sa_m3_studio",
+  "selected_before_restart": "take-800e4165943b4f48b0803933e1048d32",
+  "server_processes": 2,
+  "spend": {
+    "charge_bearing_attempts": 0,
+    "external_account_credentials_used": 0,
+    "external_http_requests": 0,
+    "provider_receipts": 0
+  },
+  "take": {
+    "attempt_id": "attempt-c8f7c3d828f2413c9a04de4f2fa21a6d",
+    "id": "take-800e4165943b4f48b0803933e1048d32",
+    "operation_id": "native-operation-a00708068491462a8e276815a3b61085",
+    "origin": "dry_run",
+    "output": {
+      "asset_id": "db70a425cafe4085a89e030b215f668a",
+      "frame_count": 24,
+      "receipt": null,
+      "sha256": "513c45b60ec472154d9f1b68d97e3ff9a74656d1c9197c39b0d2a05d09f98239",
+      "timebase": {
+        "den": 24,
+        "num": 1
+      }
+    },
+    "project_id": "9a43be20383546df993ffbe85ff1288e",
+    "qualified": true,
+    "scene_revision_id": "scene_13ef6b658eb54ff5bcbedeee3a8e9066",
+    "shot_id": "all-native"
+  },
+  "unreviewed_refusals": {
+    "alternate_button_disabled": true,
+    "alternate_click_sent_request": false,
+    "counts": {
+      "attempts": 1,
+      "edit_revisions": 0,
+      "exports": 0,
+      "operations": 1,
+      "provider_receipts": 0,
+      "reviews": 0,
+      "selection_events": 0,
+      "takes": 1
+    },
+    "edit_status": 422,
+    "selection_status": 422
+  }
+}

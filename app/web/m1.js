@@ -9,6 +9,11 @@
   let wordTimingEpoch = 0;
   let scenes = [];
   let profiles = [];
+  let jointPlans = [];
+  let jointBundle = null;
+  let jointBundleToken = '';
+  let jointOperation = null;
+  let jointAttempts = [];
   let resolvedOperation = null;
   let attempts = [];
   let authorizedAttemptId = null;
@@ -56,6 +61,36 @@
       <p id="m1-word-status" role="status">No word timing selected.</p>
       <p id="m1-resolve-note" class="hint" role="status">This review is read-only, never queues cost, and never starts generation.</p>
 	    <dl id="m1-resolve-output" class="readiness-strip"></dl>
+      <h3 id="m1-joint-heading">Joint scene-reference binding</h3>
+      <label for="m1-joint-scene-select">Joint scene version</label>
+      <select id="m1-joint-scene-select"></select>
+      <label for="m1-joint-plan-select">Joint cast plan</label>
+      <select id="m1-joint-plan-select"></select>
+      <label for="m1-joint-reference">Edited everyone-in-scene reference *</label>
+      <input id="m1-joint-reference" type="file" accept="image/png,image/jpeg">
+      <button id="m1-joint-bind" type="button">Validate and bind joint reference</button>
+      <p id="m1-joint-note" class="hint" role="status">Select the exact scene and complete two-to-three-target plan, then upload the operator-edited frame. Binding never starts execution.</p>
+      <img id="m1-joint-preview" alt="Joint edited scene reference preview" hidden>
+      <dl id="m1-joint-facts" class="timeline-facts" aria-live="polite"></dl>
+      <ul id="m1-joint-targets" aria-live="polite"></ul>
+      <div class="links">
+        <button id="m1-joint-human-accept" type="button" disabled>Human inspection accepted</button>
+        <button id="m1-joint-human-reject" type="button" disabled>Human inspection rejected</button>
+      </div>
+      <h3 id="m1-joint-operation-heading">Joint execution desk</h3>
+      <label for="m1-joint-seed">Joint seed</label>
+      <input id="m1-joint-seed" type="number" min="0" step="1" value="117">
+      <label for="m1-joint-backend">Selected backend</label>
+      <select id="m1-joint-backend">
+        <option value="sdk" selected>Hosted Comfy SDK · paid backend</option>
+      </select>
+      <button id="m1-joint-operation-resolve" type="button">Resolve durable joint operation</button>
+      <button id="m1-joint-status" type="button" disabled>Refresh joint status</button>
+      <label for="m1-joint-consent"><input id="m1-joint-consent" type="checkbox"> I accept the paid-backend boundary and explicitly authorize exactly one joint attempt</label>
+      <button id="m1-joint-authorize" type="button" disabled>Authorize one joint attempt</button>
+      <p id="m1-joint-operation-note" class="hint" role="status">Accepted human review and all target rights are required first. Status is read-only; authorization never runs in this story.</p>
+      <dl id="m1-joint-operation-facts" class="timeline-facts" aria-live="polite"></dl>
+      <ul id="m1-joint-attempts" aria-live="polite"></ul>
       <h3 id="m1-production-heading">Preview authorization</h3>
       <label for="m1-mode">Execution mode</label>
       <select id="m1-mode">
@@ -138,6 +173,9 @@
     $('m1-cancel').disabled = busy || !currentAttempt()
       || ['completed', 'failed', 'provider_confirmed_cancelled'].includes(currentAttempt()?.state);
     $('m1-reconcile').disabled = $('m1-cancel').disabled;
+    $('m1-joint-operation-resolve').disabled = busy || !jointBundle?.execution_ready;
+    $('m1-joint-status').disabled = busy || !jointOperation;
+    $('m1-joint-authorize').disabled = busy || !jointOperation || !$('m1-joint-consent').checked;
     $('m1-create-edit').disabled = busy || !selectedScene() || !$('m1-export-list').children.length;
     $('m1-export').disabled = busy || !editRevision;
     $('m1-replay-import').disabled = busy || !$('m1-replay-file').files.length
@@ -666,6 +704,173 @@
       };
     });
   }
+
+  function selectedJointScene() {
+    const selected = $('m1-joint-scene-select').value;
+    return scenes.find((scene) => scene.id === selected) || null;
+  }
+
+  async function refreshJointPlans() {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    const scene = selectedJointScene();
+    jointPlans = [];
+    if (!workspace.projectId || !scene) {
+      renderJointPanel();
+      return;
+    }
+    try {
+      const renderShots = scene.shots.filter((item) => item.kind === 'render');
+      if (!renderShots.length) throw new Error('The selected scene has no render shot.');
+      const payloads = await Promise.all(renderShots.map((shot) => requestJSON(
+        `/api/projects/${encodeURIComponent(workspace.projectId)}/joint-scene-reference/cast-plans`
+        + `?scene_revision_id=${encodeURIComponent(scene.id)}`
+        + `&shot_id=${encodeURIComponent(shot.id)}`,
+      )));
+      jointPlans = payloads.flat().filter((plan) => plan.scene_revision_id === scene.id);
+    } catch (error) {
+      $('m1-joint-note').textContent = `Joint cast plans unavailable: ${error.message}`;
+    }
+    renderJointPanel();
+  }
+
+  function renderJointPanel() {
+    const sceneSelect = $('m1-joint-scene-select');
+    const previousScene = sceneSelect.value;
+    sceneSelect.replaceChildren();
+    scenes.filter((scene) => scene.shots.some((shot) => shot.kind === 'render'))
+      .forEach((scene) => sceneSelect.append(new Option(`Revision ${scene.revision}`, scene.id)));
+    if ([...sceneSelect.options].some((option) => option.value === previousScene)) {
+      sceneSelect.value = previousScene;
+    }
+    const scene = selectedJointScene();
+    const planSelect = $('m1-joint-plan-select');
+    const previousPlan = planSelect.value;
+    planSelect.replaceChildren();
+    jointPlans.forEach((plan) => planSelect.append(new Option(
+      `${plan.plan_id} · ${plan.target_count} targets · shot ${plan.shot_id}`,
+      plan.plan_sha256,
+    )));
+    if ([...planSelect.options].some((option) => option.value === previousPlan)) {
+      planSelect.value = previousPlan;
+    }
+    const preview = $('m1-joint-preview');
+    preview.hidden = !jointBundle;
+    if (jointBundle) preview.src = `/api/projects/${encodeURIComponent(
+      window.ProjectsUI?.getState?.().projectId || ''
+    )}/joint-scene-reference-bundles/${encodeURIComponent(jointBundleToken)}/image`;
+    const facts = $('m1-joint-facts');
+    facts.replaceChildren();
+    for (const [label, value] of jointBundle ? [
+      ['Human inspection', jointBundle.human_inspection_state],
+      ['Execution ready', String(jointBundle.execution_ready)],
+      ['Binding', jointBundle.binding_sha256],
+      ['Pinned graph', jointBundle.graph_sha256],
+      ['Source', jointBundle.source_sha256],
+      ['Joint reference', jointBundle.scene_reference_sha256],
+    ] : [['Joint binding', 'Not reviewed']]) {
+      facts.append(element('div', {}, [
+        element('dt', {}, [document.createTextNode(label)]),
+        element('dd', {title: String(value)}, [document.createTextNode(value)]),
+      ]));
+    }
+    const targets = $('m1-joint-targets');
+    targets.replaceChildren();
+    (jointBundle?.targets || []).forEach((target) => {
+      const record = jointBundle.rights_records.find((item) => item.target_id === target.target_id);
+      const authority = element('input', {type: 'checkbox'});
+      const consent = element('input', {type: 'checkbox'});
+      const license = element('input', {type: 'text', maxlength: 4000, value: record?.license_reference || ''});
+      const reviewer = element('input', {type: 'text', maxlength: 200, value: record?.reviewer_name || ''});
+      const state = element('select', {}, [
+        new Option('Unreviewed', 'unreviewed'), new Option('Accepted', 'accepted'),
+        new Option('Rejected', 'rejected'),
+      ]);
+      const submit = element('button', {type: 'button'}, [document.createTextNode('Append target rights review')]);
+      authority.checked = Boolean(record?.source_performer_authority);
+      consent.checked = Boolean(record?.replacement_likeness_consent);
+      state.value = record?.state || 'unreviewed';
+      submit.dataset.jointRights = target.target_id;
+      authority.dataset.rights = 'authority';
+      consent.dataset.rights = 'consent';
+      license.dataset.rights = 'license';
+      reviewer.dataset.rights = 'reviewer';
+      state.dataset.rights = 'state';
+      const item = element('li', {}, [
+        element('strong', {}, [document.createTextNode(target.replacement_caption)]),
+        element('p', {class: 'hint'}, [document.createTextNode(
+          `${target.target_id} ← ${target.source_track_id}; references ${target.reference_hashes.join(' + ')}; ` +
+          `mask ${target.mask_sha256 || 'none'} (${target.mask_usage}).`,
+        )]),
+        element('label', {}, [authority, document.createTextNode(' Source-performer authority')]),
+        element('label', {}, [consent, document.createTextNode(' Replacement-likeness consent')]),
+        element('label', {}, [document.createTextNode(' License / consent reference'), license]),
+        element('label', {}, [document.createTextNode(' Reviewer-visible name'), reviewer]),
+        element('label', {}, [document.createTextNode(' Rights state'), state]),
+        submit,
+      ]);
+      item.dataset.target = target.target_id;
+      targets.append(item);
+    });
+    $('m1-joint-human-accept').disabled = $('m1-joint-human-reject').disabled = !jointBundle;
+    renderJointOperation();
+  }
+
+  function renderJointOperation() {
+    const facts = $('m1-joint-operation-facts');
+    const attempts = $('m1-joint-attempts');
+    if (!facts || !attempts) return;
+    facts.replaceChildren();
+    for (const [label, value] of jointOperation ? [
+      ['Targets', `${jointOperation.targets.length} (${jointOperation.targets.map((target) => target.source_track_id).join(' ← ')})`],
+      ['Graph hash', jointOperation.graph_sha256],
+      ['Effective graph', jointOperation.effective_graph_sha256],
+      ['Backend', jointOperation.backend_profile],
+      ['Cost boundary', 'Paid hosted SDK; one explicit authorization only'],
+      ['Consent/rights', `${jointOperation.rights_attested ? 'Accepted' : 'Not accepted'} · ${jointOperation.captions.length} captions`],
+    ] : [['Joint operation', 'Not resolved']]) {
+      facts.append(element('div', {}, [
+        element('dt', {}, [document.createTextNode(label)]),
+        element('dd', {title: String(value)}, [document.createTextNode(value)]),
+      ]));
+    }
+    attempts.replaceChildren();
+    jointAttempts.forEach((attempt) => attempts.append(element('li', {class: 'hint'}, [
+      document.createTextNode(
+        `${attempt.id} · ${attempt.backend_profile} · ${attempt.state} · request ${attempt.client_request_id}`,
+      ),
+    ])));
+    if (jointOperation && !jointAttempts.length) {
+      attempts.append(element('li', {class: 'hint'}, [
+        document.createTextNode('No backend attempt has been authorized or submitted.'),
+      ]));
+    }
+  }
+
+  async function updateJointReview(path, body, success) {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    if (!workspace.projectId || !jointBundleToken) return;
+    const version = ++requestEpoch;
+    setBusy(true);
+    try {
+      const payload = await requestJSON(path, {
+        method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body),
+      });
+      if (!isCurrent(version)) return;
+      jointBundle = payload.bundle;
+      jointBundleToken = payload.bundle_id;
+      if (jointOperation && jointOperation.bundle_sha256 !== payload.bundle.content_sha256) {
+        jointOperation = null;
+        jointAttempts = [];
+      }
+      renderJointPanel();
+      $('m1-joint-note').textContent = success;
+    } catch (error) {
+      if (isCurrent(version)) $('m1-joint-note').textContent = `Joint review refused: ${error.message}`;
+    } finally {
+      if (isCurrent(version)) setBusy(false);
+    }
+  }
+
   async function refresh() {
     const version = ++requestEpoch;
     const projectId = window.ProjectsUI?.getState?.().projectId || '';
@@ -684,6 +889,7 @@
       profiles = Array.isArray(recipePayload.profiles) ? recipePayload.profiles : [];
       renderScenes();
       renderResolution();
+      await refreshJointPlans();
       await refreshTakes();
       renderExport();
       await refreshExportTakes();
@@ -694,8 +900,12 @@
       if (!isCurrent(version)) return;
       scenes = [];
       profiles = [];
+      jointPlans = [];
+      jointBundle = null;
+      jointBundleToken = '';
       renderScenes();
       renderResolution();
+      renderJointPanel();
       renderReview();
       $('m1-source-note').textContent = `Scene revisions unavailable: ${error.message}`;
     } finally {
@@ -879,6 +1089,180 @@
     });
   }
   $('m1-shot-select').addEventListener('change', () => setBusy(false));
+  $('m1-joint-scene-select').addEventListener('change', async () => {
+    setBusy(false);
+    await refreshJointPlans();
+  });
+  $('m1-joint-bind').addEventListener('click', async () => {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    const plan = jointPlans.find((item) => item.plan_sha256 === $('m1-joint-plan-select').value);
+    const file = $('m1-joint-reference').files[0];
+    if (!workspace.projectId || !plan || !file) {
+      $('m1-joint-note').textContent = 'Select one joint scene, complete cast plan, and edited reference image.';
+      return;
+    }
+    const version = ++requestEpoch;
+    const data = new FormData();
+    data.set('scene_revision_id', plan.scene_revision_id);
+    data.set('shot_id', plan.shot_id);
+    data.set('cast_plan_sha256', plan.plan_sha256);
+    data.set('scene_reference', file);
+    setBusy(true);
+    $('m1-joint-note').textContent = 'Validating protected bytes and binding the joint reference…';
+    try {
+      const payload = await requestJSON(
+        `/api/projects/${encodeURIComponent(workspace.projectId)}/joint-scene-reference-bundles`,
+        {method: 'POST', body: data},
+      );
+      if (!isCurrent(version)) return;
+      jointBundle = payload.bundle;
+      jointBundleToken = payload.bundle_id;
+      renderJointPanel();
+      $('m1-joint-note').textContent = 'Joint reference bound and preview loaded. Semantic correctness and rights still require explicit human review.';
+    } catch (error) {
+      if (!isCurrent(version)) return;
+      jointBundle = null;
+      jointBundleToken = '';
+      renderJointPanel();
+      $('m1-joint-note').textContent = `Joint binding refused: ${error.message}`;
+    } finally {
+      if (isCurrent(version)) setBusy(false);
+    }
+  });
+  $('m1-joint-human-accept').addEventListener('click', () => updateJointReview(
+    `/api/projects/${encodeURIComponent(window.ProjectsUI?.getState?.().projectId || '')}/joint-scene-reference-bundles/${encodeURIComponent(jointBundleToken)}/human-inspection`,
+    {state: 'accepted'},
+    'Human image inspection accepted. This does not verify rights and is not automated semantic QC.',
+  ));
+  $('m1-joint-human-reject').addEventListener('click', () => updateJointReview(
+    `/api/projects/${encodeURIComponent(window.ProjectsUI?.getState?.().projectId || '')}/joint-scene-reference-bundles/${encodeURIComponent(jointBundleToken)}/human-inspection`,
+    {state: 'rejected'},
+    'Human image inspection rejected. No execution can become ready from this bundle.',
+  ));
+  $('m1-joint-targets').addEventListener('click', async (event) => {
+    const button = event.target.closest('[data-joint-rights]');
+    if (!button) return;
+    const row = button.closest('[data-target]');
+    const targetId = button.dataset.jointRights;
+    await updateJointReview(
+      `/api/projects/${encodeURIComponent(window.ProjectsUI?.getState?.().projectId || '')}/joint-scene-reference-bundles/${encodeURIComponent(jointBundleToken)}/targets/${encodeURIComponent(targetId)}/rights`,
+      {
+        source_performer_authority: row.querySelector('[data-rights=authority]').checked,
+        replacement_likeness_consent: row.querySelector('[data-rights=consent]').checked,
+        license_reference: row.querySelector('[data-rights=license]').value,
+        reviewer_name: row.querySelector('[data-rights=reviewer]').value,
+        state: row.querySelector('[data-rights=state]').value,
+      },
+      `Rights record appended for ${targetId}. It is an operator attestation, not automated legal verification or semantic QC.`,
+    );
+  });
+  $('m1-joint-seed').addEventListener('input', () => {
+    jointOperation = null;
+    jointAttempts = [];
+    renderJointOperation();
+    setBusy(false);
+  });
+  $('m1-joint-backend').addEventListener('change', () => setBusy(false));
+  $('m1-joint-consent').addEventListener('change', () => setBusy(false));
+  $('m1-joint-operation-resolve').addEventListener('click', async () => {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    const plan = jointPlans.find((item) => item.plan_sha256 === $('m1-joint-plan-select').value);
+    const seed = Number.parseInt($('m1-joint-seed').value, 10);
+    if (!workspace.projectId || !jointBundle?.execution_ready || !plan
+        || !Number.isInteger(seed) || seed < 0) {
+      $('m1-joint-operation-note').textContent = 'Accept the joint reference and all target rights, then enter a non-negative seed.';
+      return;
+    }
+    const version = ++requestEpoch;
+    setBusy(true);
+    $('m1-joint-operation-note').textContent = 'Resolving one durable multi-target operation…';
+    try {
+      const payload = await requestJSON(
+        `/api/projects/${encodeURIComponent(workspace.projectId)}/joint-operations`,
+        {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            scene_revision_id: plan.scene_revision_id,
+            shot_id: plan.shot_id,
+            bundle_id: jointBundleToken,
+            cast_plan_sha256: plan.plan_sha256,
+            seed,
+            backend_profile: $('m1-joint-backend').value,
+            rights_attested: true,
+          }),
+        },
+      );
+      if (!isCurrent(version)) return;
+      jointOperation = payload;
+      jointAttempts = Array.isArray(payload.attempts) ? payload.attempts : [];
+      renderJointOperation();
+      $('m1-joint-operation-note').textContent = 'Durable joint operation resolved. No provider attempt, submission, renderer connection, or spending was created.';
+    } catch (error) {
+      if (!isCurrent(version)) return;
+      jointOperation = null;
+      jointAttempts = [];
+      renderJointOperation();
+      $('m1-joint-operation-note').textContent = `Joint resolution refused: ${error.message}`;
+    } finally {
+      if (isCurrent(version)) setBusy(false);
+    }
+  });
+  $('m1-joint-status').addEventListener('click', async () => {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    if (!workspace.projectId || !jointOperation) return;
+    const version = ++requestEpoch;
+    setBusy(true);
+    try {
+      const payload = await requestJSON(
+        `/api/projects/${encodeURIComponent(workspace.projectId)}/joint-operations/${encodeURIComponent(jointOperation.operation_id)}`,
+      );
+      if (!isCurrent(version)) return;
+      jointOperation = payload;
+      jointAttempts = Array.isArray(payload.attempts) ? payload.attempts : [];
+      renderJointOperation();
+      $('m1-joint-operation-note').textContent = 'Status read from durable local state; this refresh made no provider request.';
+    } catch (error) {
+      if (!isCurrent(version)) return;
+      $('m1-joint-operation-note').textContent = `Joint status unavailable: ${error.message}`;
+    } finally {
+      if (isCurrent(version)) setBusy(false);
+    }
+  });
+  $('m1-joint-authorize').addEventListener('click', async () => {
+    const workspace = window.ProjectsUI?.getState?.() || {};
+    if (!workspace.projectId || !jointOperation || !$('m1-joint-consent').checked
+        || $('m1-joint-backend').value !== 'sdk') {
+      return;
+    }
+    const version = ++requestEpoch;
+    setBusy(true);
+    $('m1-joint-operation-note').textContent = 'Validating local backend configuration before recording one authorization…';
+    try {
+      const payload = await requestJSON(
+        `/api/projects/${encodeURIComponent(workspace.projectId)}/joint-operations/${encodeURIComponent(jointOperation.operation_id)}/authorize`,
+        {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            client_request_id: `joint-${jointOperation.fingerprint}`,
+            backend_profile: 'sdk',
+            consent: true,
+          }),
+        },
+      );
+      if (!isCurrent(version)) return;
+      jointOperation = payload;
+      jointAttempts = Array.isArray(payload.attempts) ? payload.attempts : [];
+      renderJointOperation();
+      $('m1-joint-operation-note').textContent = 'One explicit authorization recorded as not submitted. This story performs no live SDK or GPU execution.';
+    } catch (error) {
+      if (!isCurrent(version)) return;
+      $('m1-joint-operation-note').textContent = `Joint authorization refused: ${error.message}. No submission was attempted.`;
+    } finally {
+      if (isCurrent(version)) setBusy(false);
+    }
+  });
   $('m1-review-shot').addEventListener('change', () => {
     selectedTakeId = null;
     challengerIncumbentTakeId = null;
@@ -1170,11 +1554,19 @@
     }
   });
   document.addEventListener('projects:selection-change', () => {
+    jointBundle = null;
+    jointBundleToken = '';
+    jointOperation = null;
+    jointAttempts = [];
     clearSceneSetup('Project changed. Upload and inspect a source for the selected project.');
     refresh();
   });
   document.addEventListener('projects:prepared', () => refresh());
   document.addEventListener('studio:reset', () => {
+    jointBundle = null;
+    jointBundleToken = '';
+    jointOperation = null;
+    jointAttempts = [];
     clearSceneSetup('Local source selection cleared. Saved scene revisions remain unchanged.');
     refresh();
   });
@@ -1185,6 +1577,11 @@
     wordTiming,
     scenes,
     profiles,
+    jointPlans,
+    jointBundle,
+    jointBundleToken,
+    jointOperation,
+    jointAttempts,
     resolvedOperation,
     attempts,
     authorizedAttemptId,

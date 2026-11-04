@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-11-04
+
+- Added multi-person casting contracts and a durable joint three-target H3 operation lane.
+- Added the shot timeline with per-shot readiness, selection state, and selective rerender navigation.
+- Added native effect families for whole-frame looks, regional mattes, and source composites.
+- Added the native camera viewport studio for truthful crop/pan/zoom comparison, review, selection, and fixed export. This is not 3D novel-view generation.
+- Added the owner-gated live camera qualification receipt with a hard spend cap and human review.
+- Added durable developer events, CLI status/review controls, signed webhooks, evidence export, MCP tools, and SDK examples.
+- Expanded the offline suite to more than 500 real application/API/browser/integration tests.
+
 ## 0.3.5 — 2026-10-30
 
 - Unslopped the public landing surface: quiet edit-suite chrome, real media evidence, calmer type, and purposeful motion.

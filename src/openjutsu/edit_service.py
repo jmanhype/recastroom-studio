@@ -11,6 +11,8 @@ from .m1_types import (
     AudioPolicy, EditItem, EditRevision, ExportRecord, FrameRange, RecipePin,
     SceneRevision, ShotSpec, WindowMap,
 )
+from .native_effect import NATIVE_PIN
+from .native_camera import NATIVE_CAMERA_PIN
 from .take_service import TakeService
 from .workspace_store import ValidationError, WorkspaceStore
 
@@ -119,6 +121,7 @@ class EditService:
                 raise TakeScopeMismatchError(
                     "selected take does not match the enclosing project, scene, and shot"
                 )
+            TakeService._require_keeper_review_for_native_take(self._store, take)
         candidate = EditRevision(
             "pending", project_id, scene_revision_id, items, audio, scene.source.timebase
         )
@@ -184,9 +187,16 @@ class EditService:
                 if item.take_id is None:
                     raise MissingRenderTakeError("render item requires a selected take")
                 take = self._store.get_take(revision.project_id, item.take_id)
-                window, pin = self._store._qualified_replay_carrier(
-                    revision.project_id, revision.scene_revision_id, item.shot_id, item.take_id
-                )
+                TakeService._require_keeper_review_for_native_take(self._store, take)
+                if take.origin == "dry_run" and take.operation_id is not None:
+                    dry_operation = self._store.get_operation(
+                        revision.project_id, take.operation_id
+                    )
+                    window, pin = dry_operation.window, dry_operation.pin
+                else:
+                    window, pin = self._store._qualified_replay_carrier(
+                        revision.project_id, revision.scene_revision_id, item.shot_id, item.take_id
+                    )
                 self._validate_current_authority(shot, window, pin)
                 if (window.source_range != shot.source_range
                         or window.source_timebase != scene.source.timebase
@@ -208,14 +218,20 @@ class EditService:
                     )
                 output = self._store.resolve_asset(take.output.asset_id)
                 candidate = _video_facts(output.path)
+                first_pts_matches = (
+                    candidate[2] == window.render_range.start
+                    if pin not in {NATIVE_PIN, NATIVE_CAMERA_PIN}
+                    else candidate[2] >= 0
+                )
                 if (take.output.frame_count != window.expected_decoder_frames
                         or candidate[0] != window.expected_decoder_frames
                         or candidate[1] != window.render_timebase
-                        or candidate[2] != window.render_range.start):
+                    or not first_pts_matches):
                     raise ValidationError("replay take decoder frame count drifted")
                 slices.append(_MediaSlice(
                     output.path, take.output.asset_id, take.output.sha256,
                     "retained_replay", start, end,
+                    candidate[2] if pin in {NATIVE_PIN, NATIVE_CAMERA_PIN} else None,
                 ))
                 authorities.append({
                     "shot_id": item.shot_id, "qualification_id": window.qualification_id,

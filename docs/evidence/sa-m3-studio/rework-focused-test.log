@@ -1,0 +1,5 @@
+command=.venv/bin/python -m pytest -q tests/test_sa_m3_studio_browser.py
+commit=8fba6f3c42c7ae1717d250fc4f13bf9d9db8fda9
+started=2026-11-03T20:09:18Z
+.                                                                        [100%]
+1 passed in 29.36s

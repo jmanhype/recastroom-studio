@@ -254,7 +254,7 @@ def test_populated_v1_backfill_preserves_history_assets_and_inbound_foreign_keys
             assert "takes" in [r[2] for r in db.execute(f"PRAGMA foreign_key_list({table})")]
     after = _snapshot(migrated)
     assert before["schema_migrations"][0] == after["schema_migrations"][0]
-    assert [r[0] for r in after["schema_migrations"]] == [1, 2, 3, 4]
+    assert [r[0] for r in after["schema_migrations"]] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
     assert after["qualified_replay_receipts"] == []
     assert after["unqualified_import_evidence"] == []
     for table in before.keys() - {"takes", "selection_events", "schema_migrations"}:

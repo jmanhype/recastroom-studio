@@ -3,9 +3,11 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
+import traceback
 import uuid
 
 import requests
@@ -13,6 +15,11 @@ import requests
 from openjutsu import __version__
 from openjutsu.comfy_legacy import ComfyLegacyRunner
 from openjutsu.config import load_settings
+from openjutsu.developer_client import (
+    DEFAULT_DEVELOPER_BASE_URL,
+    DeveloperClient,
+    DeveloperClientError,
+)
 from openjutsu.pipeline import prepare_workflow
 from openjutsu.scene import analyze_scene
 
@@ -87,6 +94,78 @@ def command_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _developer_client(args: argparse.Namespace) -> DeveloperClient:
+    return DeveloperClient(args.server, args.timeout)
+
+
+def _print_json(payload: object) -> None:
+    print(json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+
+
+def command_status(args: argparse.Namespace) -> int:
+    client = _developer_client(args)
+    health = client.health()
+    queue = client.queue(args.project_id) if args.project_id is not None else None
+    if args.json:
+        payload: dict[str, object] = {"health": health}
+        if queue is not None:
+            payload["queue"] = queue
+        _print_json(payload)
+    else:
+        print(
+            "SERVER",
+            f"ok={health.get('ok', False)}",
+            f"backend={health.get('backend', 'unknown')}",
+            f"renderer_ready={health.get('renderer_ready', False)}",
+        )
+        if queue is not None:
+            print("QUEUE", f"items={len(queue)}")
+            for item in queue:
+                print(
+                    "ITEM",
+                    f"attempt_id={item.get('attempt_id', '')}",
+                    f"state={item.get('durable_state', item.get('state', 'unknown'))}",
+                )
+    return 0
+
+
+def command_events(args: argparse.Namespace) -> int:
+    events = _developer_client(args).events(args.project_id, args.limit, args.offset)
+    if args.json:
+        _print_json(events)
+    else:
+        print("EVENTS", f"project_id={args.project_id}", f"count={len(events)}")
+        for event in events:
+            print(
+                "EVENT",
+                f"attempt_id={event.get('attempt_id', '')}",
+                f"sequence={event.get('sequence', '')}",
+                f"kind={event.get('kind', '')}",
+            )
+    return 0
+
+
+def command_review(args: argparse.Namespace) -> int:
+    review = _developer_client(args).review(args.take_id, args.verdict, args.note)
+    if args.json:
+        _print_json(review)
+    else:
+        print(
+            "REVIEW",
+            f"id={review.get('id', '')}",
+            f"take_id={review.get('take_id', '')}",
+            f"verdict={review.get('verdict', '')}",
+        )
+    return 0
+
+
+def command_evidence(args: argparse.Namespace) -> int:
+    canonical = _developer_client(args).evidence_export(args.project_id)
+    sys.stdout.buffer.write(canonical)
+    sys.stdout.buffer.flush()
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description="RecastRoom Studio CLI")
     parser.add_argument("--version", action="version", version=__version__)
@@ -131,6 +210,46 @@ def build_parser() -> argparse.ArgumentParser:
         help="confirm this workflow uses authorized source and reference media",
     )
     run.set_defaults(handler=command_run)
+
+    developer_options = argparse.ArgumentParser(add_help=False)
+    developer_options.add_argument(
+        "--server",
+        default=os.environ.get("RECASTROOM_SERVER", DEFAULT_DEVELOPER_BASE_URL),
+        help="local RecastRoom base URL (default: http://127.0.0.1:8768)",
+    )
+    developer_options.add_argument("--timeout", type=float, default=10.0)
+    developer_options.add_argument("--debug", action="store_true")
+
+    status = subparsers.add_parser(
+        "status", parents=[developer_options], help="report local server and queue health"
+    )
+    status.add_argument("--project-id")
+    status.add_argument("--json", action="store_true")
+    status.set_defaults(handler=command_status)
+
+    events = subparsers.add_parser(
+        "events", parents=[developer_options], help="print durable project events"
+    )
+    events.add_argument("project_id")
+    events.add_argument("--limit", type=int, default=100)
+    events.add_argument("--offset", type=int, default=0)
+    events.add_argument("--json", action="store_true")
+    events.set_defaults(handler=command_events)
+
+    review = subparsers.add_parser(
+        "review", parents=[developer_options], help="append a take review"
+    )
+    review.add_argument("take_id")
+    review.add_argument("--verdict", required=True, choices=("keeper", "reject", "needs_review"))
+    review.add_argument("--note", required=True)
+    review.add_argument("--json", action="store_true")
+    review.set_defaults(handler=command_review)
+
+    evidence = subparsers.add_parser(
+        "evidence", parents=[developer_options], help="print canonical project evidence JSON"
+    )
+    evidence.add_argument("project_id")
+    evidence.set_defaults(handler=command_evidence)
     return parser
 
 
@@ -139,6 +258,22 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         return int(args.handler(args))
+    except DeveloperClientError as error:
+        if args.debug:
+            traceback.print_exc()
+        elif args.json:
+            print(
+                json.dumps(
+                    {"error": error.as_dict()},
+                    sort_keys=True,
+                    separators=(",", ":"),
+                    ensure_ascii=False,
+                ),
+                file=sys.stderr,
+            )
+        else:
+            print(f"ERROR {error.code}: {error.message}", file=sys.stderr)
+        return 2
     except requests.RequestException as error:
         print(f"ComfyUI connection failed: {error}", file=sys.stderr)
         print(
@@ -148,3 +283,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     except KeyboardInterrupt:
         return 130
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

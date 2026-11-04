@@ -15,6 +15,37 @@ WidgetSpec: TypeAlias = tuple[str, dict[str, bool | str]]
 InputSchema: TypeAlias = dict[str, dict[str, WidgetSpec]]
 
 
+def _materialized(name: str) -> str:
+    import folder_paths
+
+    if not isinstance(name, str) or not name or "\\" in name or ":" in name:
+        raise ValueError("Asset is not a materialized input filename")
+    relative = Path(name)
+    if relative.is_absolute() or ".." in relative.parts:
+        raise ValueError("Asset filename is outside input directory")
+    root = Path(folder_paths.get_input_directory()).resolve()
+    path = Path(folder_paths.get_annotated_filepath(name)).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        raise ValueError("Asset was not materialized inside input directory")
+    return path.relative_to(root).as_posix()
+
+
+def _joint_plan(plan: str) -> dict[str, object]:
+    parsed = json.loads(plan)
+    if (
+        not isinstance(parsed, dict)
+        or parsed.get("schema_version") != 1
+        or not 2 <= int(parsed.get("caption_count", 0)) <= 3
+        or not isinstance(parsed.get("captions"), list)
+        or len(parsed["captions"]) != parsed["caption_count"]
+    ):
+        raise ValueError("Invalid joint plan")
+    for forbidden in ("source", "scene_reference", "video", "image", "filename"):
+        if forbidden in parsed:
+            raise ValueError("Joint plan contains a file field")
+    return parsed
+
+
 class OpenJutsuAssetPlan:
     @classmethod
     def INPUT_TYPES(cls: type[OpenJutsuAssetPlan]) -> InputSchema:
@@ -33,27 +64,12 @@ class OpenJutsuAssetPlan:
         global_ref: str,
         global_ref2: str = "",
     ) -> tuple[str]:
-        import folder_paths
-
-        def materialized(name):
-            if not isinstance(name, str) or not name or "\\" in name or ":" in name:
-                raise ValueError("Asset is not a materialized input filename")
-            relative = Path(name)
-            if relative.is_absolute() or ".." in relative.parts:
-                raise ValueError("Asset filename is outside input directory")
-            root = Path(folder_paths.get_input_directory()).resolve()
-            path = Path(folder_paths.get_annotated_filepath(name)).resolve()
-            if not path.is_relative_to(root) or not path.is_file():
-                raise ValueError("Asset was not materialized inside input directory")
-            # Canonical relative name follows BFS _input_path exactly.
-            return path.relative_to(root).as_posix()
-
         parsed = json.loads(plan)
         if not isinstance(parsed, dict):
             raise ValueError("Invalid BFS plan")
-        parsed["video"] = materialized(video)
-        parsed["global_ref"] = materialized(global_ref)
-        parsed["global_ref2"] = materialized(global_ref2) if global_ref2 else ""
+        parsed["video"] = _materialized(video)
+        parsed["global_ref"] = _materialized(global_ref)
+        parsed["global_ref2"] = _materialized(global_ref2) if global_ref2 else ""
         if "global_refs" in parsed:
             parsed["global_refs"] = [parsed["global_ref"]]
             if parsed["global_ref2"]:
@@ -61,4 +77,30 @@ class OpenJutsuAssetPlan:
         return (json.dumps(parsed, separators=(",", ":")),)
 
 
-NODE_CLASS_MAPPINGS = {"OpenJutsuAssetPlan": OpenJutsuAssetPlan}
+class OpenJutsuJointAssetPlan:
+    @classmethod
+    def INPUT_TYPES(cls: type[OpenJutsuJointAssetPlan]) -> InputSchema:
+        return {"required": {
+            "plan": ("STRING", {"multiline": True}),
+            "source": ("STRING", {}),
+            "scene_reference": ("STRING", {}),
+        }}
+
+    RETURN_TYPES = ("STRING", "STRING")
+    FUNCTION = "bind"
+    CATEGORY = "OpenJutsu"
+
+    def bind(
+        self: OpenJutsuJointAssetPlan,
+        plan: str,
+        source: str,
+        scene_reference: str,
+    ) -> tuple[str, str]:
+        _joint_plan(plan)
+        return (_materialized(source), _materialized(scene_reference))
+
+
+NODE_CLASS_MAPPINGS = {
+    "OpenJutsuAssetPlan": OpenJutsuAssetPlan,
+    "OpenJutsuJointAssetPlan": OpenJutsuJointAssetPlan,
+}

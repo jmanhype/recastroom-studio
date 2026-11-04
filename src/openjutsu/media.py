@@ -25,6 +25,7 @@ class _MediaSlice:
     kind: str
     start: int
     end: int
+    pts_origin: int | None = None
 
 
 @dataclass(frozen=True)
@@ -315,8 +316,9 @@ def _assemble_plan(
     for index, item in enumerate(plan.slices):
         if item.path != plan.source_path:
             candidate = _video_facts(item.path)
+            expected_pts = 0 if item.pts_origin is None else item.pts_origin
             if (candidate[4], candidate[5], candidate[1], candidate[2]) != (
-                    width, height, revision.timebase, 0):
+                    width, height, revision.timebase, expected_pts):
                 raise ValidationError("candidate geometry, timebase, or PTS does not match the edit")
             decoded_counts.append({
                 "item": index, "kind": item.kind, "candidate_frames": candidate[0],

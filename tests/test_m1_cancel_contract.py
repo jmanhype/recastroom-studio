@@ -18,7 +18,14 @@ EXPECTED_RECORDS = frozenset({
     "RecipePin", "ResolvedOperation", "Fence", "AttemptRecord", "AttemptEvent", "Readiness",
     "BoundSubmission", "Receipt", "OutputEvidence", "CancelResult", "TakeRecord", "ReplayReceipt",
     "ReviewRecord", "SelectionRecord", "EditItem", "EditRevision", "ExportRecord",
-    "WordTiming", "WordTimingInterval",
+    "WordTiming", "WordTimingInterval", "SourcePersonTrack", "CastTarget", "CastPlan",
+    "TimelineShotState", "TimelineSnapshot",
+    "TimelineCastingReadiness", "TimelineCastingTarget", "TimelineCastingEvidence",
+    "TimelineProvenanceShot", "TimelineProvenanceSnapshot",
+    "JointTargetDefinition", "TargetRightsRecord", "JointSceneReferenceBundle",
+    "JointResolvedOperation", "JointAttemptRecord",
+    "TargetQcCriterion", "TargetQcRecord", "JointAudioEvidence",
+    "MultiPersonQcReport", "JointUpstreamEvidence", "MultiPersonProvenancePack",
 })
 EXPECTED_ENUMS = frozenset({
     "ExecutionMode", "AttemptState", "AudioPolicy", "ReviewVerdict", "RemoteState",
@@ -34,7 +41,7 @@ def test_complete_native_record_and_enum_surface() -> None:
         if not name.startswith("_") and isinstance(value, type) and value is not Enum and issubclass(value, Enum)
     }
     assert records == EXPECTED_RECORDS
-    assert len(EXPECTED_RECORDS) == 25
+    assert len(EXPECTED_RECORDS) == 46
     assert enums == EXPECTED_ENUMS
     assert len(EXPECTED_ENUMS) == 5
 

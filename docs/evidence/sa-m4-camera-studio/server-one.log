@@ -1,0 +1,43 @@
+INFO:     Started server process [67646]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:58835 (Press CTRL+C to quit)
+INFO:     127.0.0.1:58841 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /camera.html HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /styles.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "GET /camera_studio.js HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /favicon.ico HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58853 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/native-camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/native-camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "POST /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/native-camera/preview HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/pass/native-camera HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:58850 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/takes?shot_id=pass HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/native-camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "POST /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/native-cameras HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/takes/take-e01298da09894adb89bc97656dc7f080/comparison HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58848 - "PUT /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/selection HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:58848 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/takes/take-e01298da09894adb89bc97656dc7f080/comparison HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58850 - "POST /takes/take-e01298da09894adb89bc97656dc7f080/reviews HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58852 - "PUT /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/selection HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58852 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58853 - "PUT /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/scene-revisions/scene_9b7c4cb24fb24b9e9cd28c767c550bea/shots/camera/selection HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:58853 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/takes/take-e01298da09894adb89bc97656dc7f080/comparison HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58853 - "POST /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/edit-revisions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:58853 - "POST /edit-revisions/edit-ef2e665bcb1d4f34b167e958d35a0500/exports HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58866 - "GET /exports/export-6cf0fa015af0457780d3eedccf3c3578/artifact HTTP/1.1" 200 OK
+INFO:     127.0.0.1:58853 - "GET /api/projects/e3be6c7cf4774697aeb2a8c1d0265a11/takes/take-e01298da09894adb89bc97656dc7f080/comparison HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [67646]

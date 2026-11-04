@@ -1,0 +1,10 @@
+{
+  "schema_version": 1,
+  "operator": "Jay",
+  "verdict": "accepted",
+  "accepted_at": "2026-11-02T23:43:52Z",
+  "review_medium": "Hosted M3 operator review page: two full browser phases, fixed export playback, sequential contact sheet, and canonical hash inspection",
+  "m3_export_sha256": "aef5a1c57c6bc9432063bbd704eae3881458c4dc1e9216a84c39580e0f975fc5",
+  "provenance_sha256": "03fa2a02b3c1c17dcc05253457beadd6dbc4b10436de1188024c3fd73e19b36c",
+  "gate_scope": "m3_studio_surface_only"
+}

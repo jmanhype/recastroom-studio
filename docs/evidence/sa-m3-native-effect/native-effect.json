@@ -1,0 +1,16 @@
+{
+  "attempt_state": "completed",
+  "audio_policy": "source_stream_copy",
+  "database_sha256_before_restart": "3fb62d9482cdbfa0afc3269d7c6040b6187299df2a7781b3c7262dc490b17783",
+  "frame_count": 24,
+  "manifest_sha256": "47811e41b9b80ebf090512bc750c10ef373fe3b394711616c8a1112a162f8dcc",
+  "native_scope": "SA-M3 original super-app",
+  "output_sha256": "513c45b60ec472154d9f1b68d97e3ff9a74656d1c9197c39b0d2a05d09f98239",
+  "schema_version": 1,
+  "server_processes": 2,
+  "source_sha256": "2208c20f765c67042f6969f4564a2f2603fe66bbb9548282a6dfae19d77c2f64",
+  "timebase": {
+    "den": 24,
+    "num": 1
+  }
+}

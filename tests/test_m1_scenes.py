@@ -34,6 +34,10 @@ DTOs = [
     SourceTiming("source", HASH, 24, TIME, True, True),
     ShotSpec("shot", FRAME, "render"), FRAME, TIME,
     SceneRevision("scene", "project", SourceTiming("source", HASH, 24, TIME, True, True), (ShotSpec("shot", FRAME, "render"),), 1),
+    TimelineShotState("shot", "render", "needs_take", FrameRange(0, 10), FrameRange(0, 10), 0, None, 0),
+    TimelineSnapshot("scene", "project", 10, TIME, (
+        TimelineShotState("shot", "render", "needs_take", FrameRange(0, 10), FrameRange(0, 10), 0, None, 0),
+    )),
     WINDOW, PIN, ResolvedOperation("operation", "project", "scene", "shot", WINDOW, PIN, ("char", 1), 7, "{}", HASH, "job"),
     Fence("attempt", "owner", 1), AttemptRecord("attempt", "project", "operation", "client", ExecutionMode.DRY_RUN, None, AttemptState.PREPARED, None, 1),
     AttemptEvent("created", "{}"), Readiness(True, "ready", "ok"), BoundSubmission("operation", "binding", HASH, False), RECEIPT, OUTPUT,
@@ -48,6 +52,7 @@ DTOs = [
 ]
 EXPECTED_RECORDS = frozenset({
     "FrameRange", "Timebase", "SourceTiming", "ShotSpec", "SceneRevision", "WindowMap", "RecipePin",
+    "TimelineShotState", "TimelineSnapshot",
     "ResolvedOperation", "Fence", "AttemptRecord", "AttemptEvent", "Readiness", "BoundSubmission",
     "Receipt", "OutputEvidence", "CancelResult", "TakeRecord", "ReplayReceipt", "ReviewRecord",
     "SelectionRecord", "EditItem", "EditRevision", "ExportRecord",
@@ -120,8 +125,8 @@ def test_versioned_migration_repeats_and_rolls_back_without_m0_loss(tmp_path: Pa
         after = db.execute("SELECT project_id,name FROM projects").fetchall(), db.execute("SELECT * FROM assets").fetchall()
         tables = {row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         versions = db.execute("SELECT version,name FROM schema_migrations ORDER BY version").fetchall()
-    required = {"schema_migrations", "scene_revisions", "shots", "operations", "attempts", "attempt_events", "provider_receipts", "takes", "reviews", "selection_events", "edit_revisions", "exports", "worker_epochs", "preparation_bindings", "qualified_replay_receipts", "unqualified_import_evidence"}
-    assert required <= tables and versions == [(1, "managed_milestone_one_schema"), (2, "scene_scoped_take_contract"), (3, "concrete_preparation_bindings"), (4, "replay_and_unqualified_import_evidence")] and before == after
+    required = {"schema_migrations", "scene_revisions", "shots", "operations", "attempts", "attempt_events", "provider_receipts", "takes", "reviews", "selection_events", "edit_revisions", "exports", "worker_epochs", "preparation_bindings", "qualified_replay_receipts", "unqualified_import_evidence", "joint_operations", "joint_attempts", "joint_attempt_outputs", "joint_target_qc", "joint_audio_evidence", "joint_provenance_packs", "webhook_subscriptions", "webhook_deliveries"}
+    assert required <= tables and versions == [(1, "managed_milestone_one_schema"), (2, "scene_scoped_take_contract"), (3, "concrete_preparation_bindings"), (4, "replay_and_unqualified_import_evidence"), (5, "joint_scene_reference_rights"), (6, "joint_operation_attempts"), (7, "joint_attempt_outputs"), (8, "joint_target_qc_and_provenance"), (9, "signed_durable_webhooks")] and before == after
     assert reopened.resolve_asset(asset.asset_id).record == asset
 
 
@@ -209,7 +214,7 @@ def test_scene_ui_is_offline_connected_and_preserves_stale_response_guards() -> 
     assert home.status_code == script.status_code == 200
     for element_id in ("m1-scenes-heading", "m1-source", "m1-upload", "m1-shot-list", "m1-confirm", "m1-scenes"):
         assert f'id="{element_id}"' in home.text
-    assert home.text.index("/projects.js") < home.text.index("/m1.js") < home.text.index("/studio.js")
+    assert home.text.index("/projects.js") < home.text.index("/studio.js") < home.text.index("/m1.js")
     assert "does not submit jobs or generate media" in home.text and "read-only" in home.text
     assert "let requestEpoch = 0" in script.text and "const isCurrent = (version) => version === requestEpoch" in script.text
     assert "window.M1UI = Object.freeze({refresh" in script.text and "/api/projects/${encodeURIComponent(projectId)}/scenes" in script.text

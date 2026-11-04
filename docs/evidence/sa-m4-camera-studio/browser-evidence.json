@@ -1,0 +1,41 @@
+{
+  "contact_sheet_sha256": "b3ed8eb806466d5ce3b7b1a12ac5ca42fe3dc1307116e2aa75273960875d261d",
+  "counts": {
+    "attempts": 1,
+    "edit_revisions": 1,
+    "exports": 1,
+    "operations": 1,
+    "provider_receipts": 0,
+    "reviews": 1,
+    "selection_events": 1,
+    "takes": 1
+  },
+  "database_sha256_after_restart": "b707d5fd0e61c51301e375207fb0f3b0ff2a3d39ffecd8ba99d322b81c7e56bf",
+  "database_sha256_before_restart": "b707d5fd0e61c51301e375207fb0f3b0ff2a3d39ffecd8ba99d322b81c7e56bf",
+  "download_bytes": 28963,
+  "download_sha256": "cc68025085cfc0d19bddb1b0792bad0a581acae8a951493adea29971de28d29d",
+  "export_id": "export-6cf0fa015af0457780d3eedccf3c3578",
+  "export_sha256": "cc68025085cfc0d19bddb1b0792bad0a581acae8a951493adea29971de28d29d",
+  "labels": [
+    "native_camera_transform",
+    "local_ffmpeg",
+    "is_3d=false",
+    "NOT 3D novel-view"
+  ],
+  "native_camera_post_count": 1,
+  "operation_fingerprint": "2e842e727fbad61443426a26850215d6fa83434300be466817ece9014f281db3",
+  "operation_id": "native-camera-2e842e727fbad61443426a26",
+  "output_sha256": "63df470b2195b26e77de45eb921d5f2914bed0f7af86010ff6f118e41d6ecf0e",
+  "project_id": "e3be6c7cf4774697aeb2a8c1d0265a11",
+  "request_count": 50,
+  "review_id": "review-536fd4628d144ddb93d00178995630f0",
+  "review_verdict": "keeper",
+  "scene_revision_id": "scene_9b7c4cb24fb24b9e9cd28c767c550bea",
+  "schema_version": 1,
+  "scope": "original_sa_m4_camera_browser",
+  "selection_revision": 1,
+  "selection_take_id": "take-e01298da09894adb89bc97656dc7f080",
+  "server_processes": 2,
+  "spend": "none",
+  "take_id": "take-e01298da09894adb89bc97656dc7f080"
+}

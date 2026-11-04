@@ -6,6 +6,8 @@ from typing import Any, Callable
 
 import requests
 
+from .recipe_manifest import RecipeRuntimeRole
+
 
 LEGACY_READINESS_TIMEOUT: tuple[float, float] = (0.5, 1.25)
 
@@ -188,3 +190,47 @@ def renderer_readiness(
         code="unsupported_backend",
         message="The configured backend is not supported.",
     )
+
+
+def recipe_readiness_snapshots(
+    backend: str,
+    comfy_url: str,
+    *,
+    api_key: str | None = None,
+    base_url: str | None = None,
+    asset_bridge: str | None = None,
+) -> dict[RecipeRuntimeRole, RendererReadiness]:
+    """Build fixed-role snapshots; only the selected backend may be probed."""
+    def state(name: str, ready: bool, code: str, message: str) -> RendererReadiness:
+        return RendererReadiness(name, ready, True, code, message)
+
+    if backend == "legacy":
+        local = renderer_readiness("legacy", comfy_url)
+    else:
+        local = state(
+            "legacy", False, "local_comfyui_not_selected",
+            "Select the local ComfyUI backend and start its renderer, then refresh recipe readiness.",
+        )
+    if backend == "sdk":
+        sdk = check_sdk_configuration(api_key, base_url, asset_bridge)
+    else:
+        sdk = state(
+            "sdk", False, "official_sdk_not_selected",
+            "Select the official SDK backend and complete its local deployment configuration before use.",
+        )
+    dry = state(
+        "dry_run", backend == "dry_run",
+        "dry_run_ready" if backend == "dry_run" else "dry_run_not_selected",
+        "Preview mode is local, performs no AI inference, and is ready."
+        if backend == "dry_run" else "Select preview mode to use this local non-inference role.",
+    )
+    retained = state(
+        "retained_replay", False, "retained_replay_not_bound",
+        "Select a retained replay receipt in the project before replay or review.",
+    )
+    return {
+        RecipeRuntimeRole.LOCAL_COMFYUI: local,
+        RecipeRuntimeRole.OFFICIAL_SDK: sdk,
+        RecipeRuntimeRole.DRY_RUN: dry,
+        RecipeRuntimeRole.RETAINED_REPLAY: retained,
+    }

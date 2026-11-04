@@ -218,8 +218,9 @@ def test_served_ui_discloses_consent_no_ai_and_truthful_controls(studio):
     assert "window.StudioUI = Object.freeze({" in js
     assert "getReadiness: readinessStates" in js
     assert "updateReadiness();" in js
-    assert "request('/api/workflows')" in js
-    assert "filter((item) => item.available === true)" in js
+    assert "request('/api/recipes/v1')" in js
+    assert "Array.isArray(recipes)" in js
+    assert "document.createElement(concept ? 'article' : 'button')" in js
     assert "moveAdvancedPanels" in js
     assert "closeWalkthrough" in js
     assert "finishWalkthrough" in js

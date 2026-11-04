@@ -43,7 +43,11 @@ The FastAPI app serves:
 
 - `/` — web UI,
 - `/api/health`,
-- `/api/workflows`,
+- `/api/workflows` and `/api/recipes/v1`,
+- `/api/recipes/v1/gallery`,
+- `/api/projects/{project_id}/queue`,
+- `/api/projects/{project_id}/recipe-operations`,
+- `/api/projects/{project_id}/recipe-packages`,
 - `/api/archive/sources`,
 - `/api/prepare`,
 - `/api/jobs/{id}/workflow`,

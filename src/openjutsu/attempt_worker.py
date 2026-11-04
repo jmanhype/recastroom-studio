@@ -206,6 +206,15 @@ def _advance(store: WorkspaceStore, adapters: AdapterRegistry, owner: str, epoch
 
 def _advance_claimed(store: WorkspaceStore, adapters: AdapterRegistry, fence: Fence) -> bool:
     attempt = store.apply_cancel_intent(fence)
+    operation = store.get_operation(attempt.project_id, attempt.operation_id)
+    from .native_camera import NATIVE_CAMERA_PIN, NativeCameraAdapter
+    if operation.pin == NATIVE_CAMERA_PIN:
+        if attempt.state is not AttemptState.PREPARED:
+            return True
+        NativeCameraAdapter(
+            store, ffmpeg=str(FFMPEG), ffprobe=str(FFPROBE)
+        ).execute_claimed(operation, attempt, fence)
+        return True
     if attempt.state in {AttemptState.COMPLETED, AttemptState.FAILED,
                          AttemptState.PROVIDER_CONFIRMED_CANCELLED}:
         return True

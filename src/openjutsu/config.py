@@ -17,6 +17,7 @@ class Settings:
     whisper: str
     comfy_api_key: str | None = None
     comfy_base_url: str | None = None
+    webhook_allow_non_loopback: bool = False
 
 
 SUPPORTED_BACKENDS = frozenset({"legacy", "sdk", "dry_run"})
@@ -59,6 +60,11 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         raise ValueError(
             f"RECASTROOM_BACKEND (or legacy OPENJUTSU_BACKEND) must be one of: {supported}"
         )
+    webhook_non_loopback = setting(source, "WEBHOOK_ALLOW_NON_LOOPBACK", "0")
+    if webhook_non_loopback not in {"0", "1"}:
+        raise ValueError(
+            "RECASTROOM_WEBHOOK_ALLOW_NON_LOOPBACK must be exactly 0 or 1"
+        )
 
     return Settings(
         comfy_url=setting(source, "COMFY_URL", "http://127.0.0.1:8188").rstrip("/"),
@@ -70,4 +76,5 @@ def load_settings(env: dict[str, str] | None = None) -> Settings:
         whisper=setting(source, "WHISPER", "whisper"),
         comfy_api_key=source.get("COMFY_API_KEY") or setting(source, "COMFY_API_KEY"),
         comfy_base_url=source.get("COMFY_BASE_URL") or setting(source, "COMFY_BASE_URL"),
+        webhook_allow_non_loopback=webhook_non_loopback == "1",
     )

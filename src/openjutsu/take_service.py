@@ -13,7 +13,7 @@ import uuid
 
 from .m1_types import (
     Fence, OutputEvidence, ReplayReceipt, ReviewRecord, ReviewVerdict,
-    SelectionRecord, TakeRecord, Timebase,
+    FrameRange, SelectionRecord, TakeRecord, Timebase,
     WindowMap,
 )
 from .pipeline import _effective_workflow
@@ -90,9 +90,45 @@ class TakeService:
     def _validated_current_cpu_window(
         store: WorkspaceStore, shot: Any, window: WindowMap, *, pin: Any = None
     ) -> None:
-        """Revalidate the only qualified M1 CPU mapping from its existing authority."""
+        """Revalidate qualified M1 CPU and SA-M3 native mappings from authority."""
         from .recipe_service import OFFLINE_PIN
         from .scene_service import SceneService
+        from .native_effect import NATIVE_ALLOWLIST_VERSION, NATIVE_PIN
+        from .native_camera import NATIVE_CAMERA_ALLOWLIST_VERSION, NATIVE_CAMERA_PIN
+        if pin == NATIVE_CAMERA_PIN:
+            TakeService._validated_window(window)
+            count = shot.source_range.end - shot.source_range.start
+            if (shot.kind != "render" or window.source_range != shot.source_range
+                    or window.render_range != FrameRange(0, count)
+                    or window.pad_left != 0 or window.pad_right != 0
+                    or window.expected_decoder_frames != count
+                    or window.decoder_keep != FrameRange(0, count)
+                    or window.timeline_range != shot.source_range
+                    or window.source_timebase != window.render_timebase
+                    or window.render_timebase != window.timeline_timebase
+                    or window.qualification_id
+                    != f"qual-{NATIVE_CAMERA_ALLOWLIST_VERSION}-{shot.id}"):
+                raise ValidationError(
+                    "EVIDENCE_UNAVAILABLE: native camera window geometry is not qualified"
+                )
+            return
+        if pin == NATIVE_PIN:
+            TakeService._validated_window(window)
+            count = shot.source_range.end - shot.source_range.start
+            if (shot.kind != "render" or window.source_range != shot.source_range
+                    or window.render_range != FrameRange(0, count)
+                    or window.pad_left != 0 or window.pad_right != 0
+                    or window.expected_decoder_frames != count
+                    or window.decoder_keep != FrameRange(0, count)
+                    or window.timeline_range != shot.source_range
+                    or window.source_timebase != window.render_timebase
+                    or window.render_timebase != window.timeline_timebase
+                    or window.qualification_id
+                    != f"qual-{NATIVE_ALLOWLIST_VERSION}-{shot.id}"):
+                raise ValidationError(
+                    "EVIDENCE_UNAVAILABLE: native effect window geometry is not qualified"
+                )
+            return
         if pin is not None and pin != OFFLINE_PIN:
             raise ValidationError(
                 "EVIDENCE_UNAVAILABLE: no authenticated qualified window mapping "
@@ -280,6 +316,24 @@ class TakeService:
         record = ReviewRecord("review-" + uuid.uuid4().hex, take_id, verdict, note)
         return self._store.append_review(record)
 
+    @staticmethod
+    def _require_keeper_review_for_native_take(
+        store: WorkspaceStore, take: TakeRecord
+    ) -> None:
+        """Fail closed before native selection or edit/export without review."""
+        from .native_effect import NATIVE_PIN
+        from .native_camera import NATIVE_CAMERA_PIN
+        if take.operation_id is None:
+            return
+        operation = store.get_operation(take.project_id, take.operation_id)
+        if operation.pin not in {NATIVE_PIN, NATIVE_CAMERA_PIN}:
+            return
+        if not any(item.verdict is ReviewVerdict.KEEPER
+                   for item in store.list_reviews(take.id)):
+            raise ValidationError(
+                "selection requires an explicit keeper review for the native take"
+            )
+
     def select(
         self,
         project_id: str,
@@ -288,6 +342,9 @@ class TakeService:
         take_id: str | None,
         expected_revision: int,
     ) -> SelectionRecord:
+        if take_id is not None:
+            take = self._store.get_take(project_id, take_id)
+            self._require_keeper_review_for_native_take(self._store, take)
         return self._store.select_take(
             project_id, scene_revision_id, shot_id, take_id, expected_revision
         )

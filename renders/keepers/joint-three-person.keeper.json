@@ -1,0 +1,19 @@
+{
+  "schema_version": "recastroom.m2-joint-keeper.v1",
+  "kind": "base_render",
+  "status": "keeper",
+  "accepted_at": "2026-11-02T01:36:02Z",
+  "operator": "Jay",
+  "review_medium": "Codex inline source-vs-output playback and matching-frame review",
+  "source_sha256": "95db9b1e18a8b66293cfce1a98833c37c26db22ed149edd1b6db2be4f4c9227e",
+  "output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+  "output_bytes": 1405242,
+  "provider_job_id": "39a84346-478c-4ba2-890d-0fc12e3d5e90",
+  "durable_output_id": "joint_output-01e2e1f6965e44d782c40ae7a5bf5944",
+  "known_issues": [
+    "Whisper measured approximately 0.20 seconds later speech onset in the output",
+    "Output is 832x448/141 frames rather than source-resolution 1280x720/145 frames",
+    "Whole-video acceptance does not replace required per-target QC records"
+  ],
+  "next_step": "OJ-w1sj per-target QC provenance pack"
+}

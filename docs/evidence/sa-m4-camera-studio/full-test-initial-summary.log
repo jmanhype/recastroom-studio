@@ -1,0 +1,5 @@
+command=.venv/bin/python -m pytest -q
+exit_code=1
+summary=3 failed, 511 passed in 1134.11s (0:18:54)
+failures=tests/test_m1_replay_import_ui.py::test_replay_file_and_receipt_upload_with_visible_lineage_and_malformed_refusal; tests/test_m2_completion_gate.py::test_real_gate_is_incomplete_only_at_final_operator_acceptance; tests/test_m2_completion_gate.py::test_gate_fails_closed_on_required_evidence_damage
+diagnostic=first failure was loopback proxy disconnect; two failures expected ignored work/m2-execution evidence absent in fresh worktree

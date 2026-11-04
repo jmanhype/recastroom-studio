@@ -1,0 +1,54 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Native camera compare &amp; edit · RecastRoom Studio</title>
+<link rel="stylesheet" href="/styles.css">
+<main class="studio-shell" id="camera-studio" aria-labelledby="camera-studio-heading">
+  <header class="masthead"><a class="brand" href="/" aria-label="RecastRoom Studio home"><span class="brand-mark" aria-hidden="true">R/</span> RECASTROOM <span>STUDIO</span></a></header>
+  <div class="section-heading"><h1 id="camera-studio-heading">Native camera compare &amp; edit</h1><span>SA-M4 · NATIVE VIEWPORT TRANSFORM</span></div>
+  <p class="hint" id="camera-label">native_camera_transform · local_ffmpeg · is_3d=false · NOT 3D novel-view</p>
+  <div class="projects-grid">
+    <section aria-labelledby="camera-scope-heading">
+      <div class="section-heading"><h2 id="camera-scope-heading">Shot facts</h2><span>MEASURED</span></div>
+      <label for="camera-project">Project</label><select id="camera-project"></select>
+      <label for="camera-scene">Scene revision</label><select id="camera-scene"></select>
+      <label for="camera-shot">Shot</label><select id="camera-shot"></select>
+      <dl id="camera-facts" class="timeline-facts" aria-live="polite"></dl>
+    </section>
+    <section aria-labelledby="camera-transform-heading">
+      <div class="section-heading"><h2 id="camera-transform-heading">Transform</h2><span>LOCAL FFMPEG</span></div>
+      <fieldset>
+        <legend>Bounded integer viewport</legend>
+        <label for="camera-x">X</label><input id="camera-x" type="number" min="0" step="1" value="0">
+        <label for="camera-y">Y</label><input id="camera-y" type="number" min="0" step="1" value="0">
+        <label for="camera-width">Crop width</label><input id="camera-width" type="number" min="2" step="2" value="128">
+        <label for="camera-height">Crop height</label><input id="camera-height" type="number" min="2" step="2" value="72">
+        <label for="camera-output-width">Output width</label><input id="camera-output-width" type="number" min="2" step="2" value="160">
+        <label for="camera-output-height">Output height</label><input id="camera-output-height" type="number" min="2" step="2" value="90">
+      </fieldset>
+      <label><input id="camera-rights" type="checkbox"> I have permission for this source.</label>
+      <button id="camera-preview" type="button">Inspect preview</button>
+      <button id="camera-submit" type="button" disabled>Submit transform</button>
+    </section>
+    <section aria-labelledby="camera-compare-heading">
+      <div class="section-heading"><h2 id="camera-compare-heading">Compare / review</h2><span>EXPLICIT KEEPER</span></div>
+      <video id="camera-preview-video" controls playsinline preload="metadata" aria-label="Native camera transform preview"></video>
+      <video id="camera-comparison-video" controls playsinline preload="metadata" aria-label="Source and transformed camera take comparison"></video>
+      <label for="camera-review-note">Human review note *</label>
+      <textarea id="camera-review-note" maxlength="4000"></textarea>
+      <button id="camera-review" type="button" disabled>Append keeper review</button>
+      <button id="camera-select" type="button" disabled>Select reviewed keeper</button>
+      <dl id="camera-take-facts" class="timeline-facts" aria-live="polite"></dl>
+    </section>
+    <section aria-labelledby="camera-edit-heading">
+      <div class="section-heading"><h2 id="camera-edit-heading">Fixed edit</h2><span>EXISTING AUTHORITY</span></div>
+      <button id="camera-export" type="button" disabled>Create fixed export</button>
+      <a id="camera-download" class="ghost-button" hidden download="sa-m4-camera-edit.mp4">Download fixed edit</a>
+      <p id="camera-status" class="workflow-note" role="status">Select a saved project.</p>
+    </section>
+  </div>
+  <script src="/camera_studio.js" defer></script>
+</main>
+</html>

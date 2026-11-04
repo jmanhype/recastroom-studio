@@ -1,0 +1,48 @@
+INFO:     Started server process [25818]
+INFO:     Uvicorn running on http://127.0.0.1:57457 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57467 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET / HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /m1.js?v=20261027 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET /styles.css HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57475 - "GET /projects.js?v=20261027d HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57476 - "GET /studio.js?v=20261102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /gallery.js?v=20261102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57478 - "GET /queue.js?v=20261102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57475 - "GET /production_desk.js?v=20261102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET /multi_review.js?v=20261102 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /timeline.js?v=20261101 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET /api/characters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/recipes/v1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57475 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET /api/proof/comfy-api-sdk-c1 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/recipes/v1/gallery?limit=9&offset=0 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /favicon.svg HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57472 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57475 - "GET /api/characters HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/recipes/v1?project_id=9a43be20383546df993ffbe85ff1288e HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/queue HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/takes?shot_id=all-native HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57477 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/takes?shot_id=all-native HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/takes?shot_id=all-native HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/shots/all-native/native-effect-readiness?source_asset_id=02cc0c0a116d43c8abbd2af43fee1c31&recipe_manifest_sha256=47811e41b9b80ebf090512bc750c10ef373fe3b394711616c8a1112a162f8dcc&preset=warm_film&x=0&y=0&width=1&height=1&rights_attested=false HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/shots/all-native/native-effect-readiness?source_asset_id=02cc0c0a116d43c8abbd2af43fee1c31&recipe_manifest_sha256=47811e41b9b80ebf090512bc750c10ef373fe3b394711616c8a1112a162f8dcc&preset=warm_film&x=0&y=0&width=1&height=1&rights_attested=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/shots/all-native/native-effect-readiness?source_asset_id=02cc0c0a116d43c8abbd2af43fee1c31&recipe_manifest_sha256=47811e41b9b80ebf090512bc750c10ef373fe3b394711616c8a1112a162f8dcc&preset=warm_film&x=0&y=0&width=320&height=180&rights_attested=true HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "POST /api/projects/9a43be20383546df993ffbe85ff1288e/native-effects HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/takes?shot_id=all-native HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/takes/take-800e4165943b4f48b0803933e1048d32/comparison HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "PUT /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/shots/all-native/selection HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:57479 - "POST /api/projects/9a43be20383546df993ffbe85ff1288e/edit-revisions HTTP/1.1" 422 Unprocessable Entity
+INFO:     127.0.0.1:57479 - "POST /takes/take-800e4165943b4f48b0803933e1048d32/reviews HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57479 - "PUT /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/shots/all-native/selection HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /api/projects/9a43be20383546df993ffbe85ff1288e/scene-revisions/scene_13ef6b658eb54ff5bcbedeee3a8e9066/takes?shot_id=all-native HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "POST /api/projects/9a43be20383546df993ffbe85ff1288e/edit-revisions HTTP/1.1" 201 Created
+INFO:     127.0.0.1:57479 - "POST /edit-revisions/edit-17dbb1c4dbd044be8ec083a780f17eca/exports HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57479 - "GET /exports/export-7684846ca88741988c6c66dfd3c73294/artifact HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Finished server process [25818]

@@ -292,8 +292,6 @@ def test_prepare_rejects_basename_collisions_before_any_writes(tmp_path):
                     "source": (SOURCE.name, source_bytes, "video/mp4"),
                     "reference_1": ("same.png", first_reference, "image/png"),
                     "reference_2": ("same.png", second_reference, "image/png"),
-                    "words": ("", b"", "text/plain"),
-                    "workflow": ("", b"", "application/json"),
                 },
                 data={"rights_attested": "true", "project_id": project["project_id"]},
             )

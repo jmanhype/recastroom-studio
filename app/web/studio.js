@@ -195,32 +195,34 @@
   }
   async function loadCatalog() {
     try {
-      const payload = await request('/api/workflows');
-      // The default workspace shows only workflows that can run in this release.
-      // Future lanes remain documented in README/ROADMAP without cluttering setup.
-      const cards = (payload.workflows || []).filter((item) => item.available === true);
+      const recipes = await request('/api/recipes/v1');
+      const cards = Array.isArray(recipes) ? recipes : [];
       $('workflow-catalog').replaceChildren(...cards.map((item) => {
-        const card = document.createElement('button');
-        card.type = 'button';
+        const concept = item.category === 'concept';
+        const card = document.createElement(concept ? 'article' : 'button');
+        if (!concept) card.type = 'button';
         card.className = `workflow-card status-${String(item.status).toLowerCase()}`;
         card.dataset.workflowId = item.id;
-        card.disabled = !item.available;
+        if (!concept) card.disabled = !item.available;
         const heading = document.createElement('strong');
         heading.textContent = item.name;
         const summary = document.createElement('span');
         summary.textContent = item.summary;
         const model = document.createElement('small');
-        model.textContent = `${item.status} · ${item.model}`;
+        model.textContent = `${item.status} · ${item.model_label || item.model}`;
+        const runtime = document.createElement('small');
+        runtime.textContent = `Runtime: ${item.runtime?.role || 'unknown'} · Models: ${Array.isArray(item.models) ? item.models.length : 0} role(s) · Cost: ${item.cost?.state || 'unknown'}`;
+        if (item.cost?.uncertainty) runtime.textContent += ` · ${item.cost.uncertainty}`;
+        const availability = document.createElement('small');
+        availability.className = 'workflow-availability';
+        availability.textContent = item.availability_reason || 'Runtime readiness has not been checked.';
         const badges = document.createElement('span');
         badges.className = 'badges';
         badges.textContent = (item.badges || []).join(' · ');
-        card.append(heading, summary, model, badges);
-        card.addEventListener('click', () => selectWorkflow(
-          item.id,
-          item.available
-            ? `${item.name}: ${item.description}`
-            : `${item.name} is a visible concept lane, not a ready workflow in this release.`,
-        ));
+        card.append(heading, summary, model, runtime, availability, badges);
+        if (!concept && item.available) {
+          card.addEventListener('click', () => selectWorkflow(item.id, `${item.name}: ${item.description}`));
+        }
         return card;
       }));
       selectWorkflow(selectedWorkflow, 'Recast Room selected.');

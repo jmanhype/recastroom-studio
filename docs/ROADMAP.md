@@ -26,6 +26,8 @@ X post and Typeform submitted
 
 ## v0.2: Production recasting
 
+Status: complete — the real three-person promotion gate and final owner acceptance passed on 2026-11-02.
+
 Purpose: turn the focused proof into a dependable production engine.
 
 - multi-person target assignment;
@@ -40,12 +42,25 @@ Purpose: turn the focused proof into a dependable production engine.
 Promotion gate:
 
 ```text
-multi-person demo passes human identity/background/audio review
+real three-person output passes human identity/background/audio review
 every target has an independent rights record
-take state survives app restart
+joint operation, output, QC, and provenance state survive app restart
+operator explicitly accepts the final multi-person result
 ```
 
+Current gate evidence:
+
+- one real three-person SDK output completed;
+- all three targets passed nine independent human QC criteria;
+- every target has an independent rights/consent record;
+- measured audio policy and speech timing are recorded;
+- source, references, graph, operation, provider job, output, QC, and audio are linked in one canonical provenance pack;
+- operation, output, QC, and pack state survive workspace reopen;
+- final operator acceptance is recorded in `docs/evidence/m2-full-multichar/operator-acceptance.json`.
+
 ## v0.3: Studio surface
+
+Status: complete — the full M3 studio journey and final owner acceptance passed on 2026-11-02.
 
 Purpose: expose production capability without becoming a generic video studio.
 
@@ -62,6 +77,8 @@ Promotion gate:
 recipe import validates safely
 jobs and takes persist across restart
 recipe provenance is exportable
+full studio journey passes a real app/server restart
+operator explicitly accepts the complete M3 surface
 ```
 
 ## v0.4: Developer platform

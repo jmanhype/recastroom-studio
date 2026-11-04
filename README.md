@@ -4,10 +4,12 @@
 Same take. New lead.
 ```
 
-RecastRoom Studio helps you prepare and review a one-person MiniMax H3 recast
-for a clip you have permission to edit. The workflow keeps the source take and
-dialogue schedule attached and restores source audio in the review output; final
-identity, scene, and motion quality still require human review. The default
+RecastRoom Studio helps you prepare and review MiniMax H3 recasts for clips you
+have permission to edit. The guided path remains focused on one continuous
+performance; the advanced studio adds multi-person casting, per-shot timeline
+repair, native effects, and camera viewport review. The workflow keeps source
+timing and dialogue attached, restores source audio in review exports, and keeps
+final identity, scene, and motion quality under human review. The default
 launcher starts in a no-GPU preview mode, while generation requires a connected
 ComfyUI or hosted Comfy deployment.
 
@@ -40,7 +42,8 @@ Full-length version: [`recastroom-user-journey-8s-16x9.mp4`](media/recastroom-us
 
 RecastRoom Studio is a practical answer to Comfy's **#OpenSourceHiggsfield**
 challenge: turn “put a different performer into this clip” into a reproducible
-local app that people can run, inspect, fork, and improve.
+local app that people can run, inspect, fork, and improve—then repair the shot,
+not just reroll the whole scene.
 
 ## What it does
 
@@ -54,9 +57,10 @@ RecastRoom Studio helps you:
 6. keep the original dialogue,
 7. compare the before and after result.
 
-The guided workspace exposes the available path: one-person continuous dialogue
-recast. Advanced project tools remain available for scene, take, review, and
-export history.
+The guided workspace exposes the safest path: one-person continuous dialogue
+recast. Advanced project tools add multi-target casting plans, a three-person
+joint H3 lane, per-shot timeline navigation, selective alternate previews,
+native effects, and camera viewport review.
 
 The bundled workflow is designed to keep these signals attached:
 
@@ -86,14 +90,20 @@ downloadable video and poster in [`media/README.md`](media/README.md).
 
 ## Production scope
 
-RecastRoom Studio is a local-first production preview for one-person,
-continuous-shot dialogue recasting. It is not a general-purpose hosted video
-suite.
+RecastRoom Studio is a local-first production preview for performance-preserving
+dialogue recasting. The guided lane is one person in a continuous shot; the
+advanced lane supports multi-person casting plans and a proven three-target
+joint operation. It is not a general-purpose hosted video suite.
 
 Included:
 
 - one studio workspace
 - a no-GPU preview path
+- one-person guided recasting
+- multi-person casting planning and a three-target joint H3 lane
+- shot timeline and selective rerender navigation
+- whole-frame, regional-matte, and source-composite native effects
+- native camera viewport transforms and comparison/review/export
 - connection to your local ComfyUI renderer
 - hosted Comfy connector for compatible deployments
 - Whisper-compatible dialogue timing
@@ -111,6 +121,16 @@ credentials. Preview output is not an H3 recast. Set `RECASTROOM_BACKEND=legacy`
 to submit to ComfyUI. Hosted mode additionally requires a compatible deployment
 containing the RecastRoom bridge and models, API credentials, and explicit
 bridge configuration.
+
+### Truthful capability boundaries
+
+- Multi-person joint rendering is an advanced lane with explicit per-target
+  references and review records; it is not an automatic people-segmentation
+  product.
+- The camera studio performs native crop/pan/zoom viewport transforms. It is
+  **not** 3D novel-view generation and does not claim ReAngle equivalence.
+- Native effects are deterministic local media operations, not generative VFX.
+- Preview output is a source copy, not H3 inference.
 
 ## User interface
 
@@ -131,6 +151,10 @@ bridge configuration.
 ### Source-versus-recast comparison
 
 [![Source versus recast proof](media/posters/proof-9x16.webp)](media/recastroom-proof-9x16.mp4)
+
+### Camera viewport comparison
+
+[![Native camera viewport comparison](media/posters/camera-viewport-16x9.png)](media/recastroom-camera-viewport-10s.mp4)
 
 ### Additional user previews
 

@@ -18,6 +18,80 @@
       <button type="button" data-guide-target="rights"><span>03</span><strong>Confirm and prepare</strong><small>Record permission, preflight the clip, and inspect the workflow.</small></button>
     </div>
   </section>
+  <section id="production-desk" class="studio-shell" aria-labelledby="production-desk-heading">
+    <div class="section-heading"><h2 id="production-desk-heading">Production desk</h2><span>RECIPE / READINESS / QUEUE / REVIEW</span></div>
+    <p class="hint">One focused SA-M3 native effect and deterministic dialogue-recast flow. Native effects run through local FFmpeg only: no model, provider, GPU, or external account is used.</p>
+    <div class="projects-grid">
+      <section>
+        <label for="desk-recipe">Recipe</label>
+        <select id="desk-recipe"></select>
+        <label for="desk-scene">Scene</label>
+        <select id="desk-scene"></select>
+        <label for="desk-shot">Shot</label>
+        <select id="desk-shot"></select>
+        <label for="desk-source">Protected source</label>
+        <select id="desk-source"></select>
+        <div id="desk-recast-inputs">
+          <label for="desk-character">Performer version</label><select id="desk-character"></select>
+          <label for="desk-seed">Seed</label><input id="desk-seed" type="number" min="0" step="1" value="117">
+        </div>
+        <fieldset id="desk-native-controls" hidden>
+          <legend>Native effect region</legend>
+          <label for="desk-native-preset">Local FFmpeg preset</label>
+          <select id="desk-native-preset"><option value="warm_film">Warm film · whole frame</option><option value="cool_noir">Cool noir · whole frame</option></select>
+          <div class="timeline-facts" role="group" aria-labelledby="desk-region-heading">
+            <p id="desk-region-heading" class="hint">Region is bounded by the measured source geometry. Native v1 accepts the exact full frame.</p>
+            <label for="desk-region-x">X</label><input id="desk-region-x" type="number" min="0" max="65535" step="1" value="0">
+            <label for="desk-region-y">Y</label><input id="desk-region-y" type="number" min="0" max="65535" step="1" value="0">
+            <label for="desk-region-width">Width</label><input id="desk-region-width" type="number" min="1" max="65535" step="1" value="1">
+            <label for="desk-region-height">Height</label><input id="desk-region-height" type="number" min="1" max="65535" step="1" value="1">
+          </div>
+          <button id="desk-region-full" type="button" disabled>Use measured full frame</button>
+        </fieldset>
+        <label><input id="desk-rights" type="checkbox"> I have permission for this source and replacement likeness.</label>
+        <button id="desk-native-check" type="button" disabled hidden>Check local FFmpeg readiness</button>
+        <button id="desk-bind" type="button" disabled>Check recipe and prepare operation</button>
+      </section>
+      <section>
+        <dl id="desk-readiness" class="readiness-strip" aria-live="polite">
+          <div data-desk-fact="recipe"><dt>Recipe</dt><dd>Not selected</dd></div>
+          <div data-desk-fact="runtime"><dt>Runtime</dt><dd>Not checked</dd></div>
+          <div data-desk-fact="source"><dt>Source / region</dt><dd>Not selected</dd></div>
+          <div data-desk-fact="cost"><dt>Estimate</dt><dd>Not checked</dd></div>
+          <div data-desk-fact="selection"><dt>Selected keeper</dt><dd>None</dd></div>
+        </dl>
+        <div id="desk-recast-actions">
+          <button id="desk-run" type="button" disabled>Run deterministic preview</button>
+          <button id="desk-rerender" type="button" disabled>Request one fresh rerender</button>
+          <p class="hint">The worker owns execution and recovery. A rerender candidate never replaces the selected keeper automatically.</p>
+        </div>
+        <div id="desk-native-actions" hidden>
+          <button id="desk-native-run" type="button" disabled>Run local FFmpeg effect</button>
+          <p class="hint" id="desk-runtime-label">LOCAL FFMPEG · NO MODEL · NO PROVIDER · NO GPU. The durable worker transforms protected bytes on this device.</p>
+        </div>
+      </section>
+      <section>
+        <div class="section-heading"><h3>Queue</h3><span>DURABLE</span></div>
+        <div id="desk-queue" class="workflow-catalog" aria-live="polite"></div>
+      </section>
+      <section>
+        <div class="section-heading"><h3>Review</h3><span>APPEND ONLY</span></div>
+        <div id="desk-native-review" hidden>
+          <div class="section-heading"><h4>Comparison / take</h4><span>LOCAL FFMPEG</span></div>
+          <video id="desk-comparison" controls playsinline preload="metadata" aria-label="Source and native effect comparison"></video>
+          <dl id="desk-native-facts" class="timeline-facts" aria-live="polite"></dl>
+        </div>
+        <label for="desk-review-note">Human review note *</label>
+        <textarea id="desk-review-note" maxlength="4000"></textarea>
+        <button id="desk-review" type="button" disabled>Append keeper review</button>
+        <button id="desk-select" type="button" disabled>Select reviewed keeper</button>
+        <button id="desk-select-candidate" type="button" disabled>Explicitly select latest candidate</button>
+        <button id="desk-export" type="button" disabled>Create fixed export</button>
+        <a id="desk-download" class="ghost-button" hidden download="sa-m3-fixed-edit.mp4">Download fixed edit</a>
+        <p id="desk-note" class="workflow-note" role="status">Select a saved project.</p>
+      </section>
+    </div>
+  </section>
   <details id="advanced-studio" class="advanced-drawer">
     <summary>Advanced studio · projects, shots, and takes</summary>
     <div id="advanced-studio-panels">
@@ -26,6 +100,52 @@
         <p class="hint">Only workflows that can run in this release appear here. Future concepts stay on the roadmap instead of cluttering setup.</p>
     <div id="workflow-catalog" class="workflow-catalog" aria-live="polite"></div>
     <p id="workflow-note" class="workflow-note" role="status">Recast Room selected.</p>
+      </section>
+      <section class="studio-shell advanced-panel" aria-labelledby="queue-heading">
+        <div class="section-heading"><h2 id="queue-heading">Durable queue</h2><span>SQLITE ATTEMPTS / INTENT ONLY</span></div>
+        <p class="hint">This projection reads real attempts and events. It never auto-retries uncertain work and never invents live progress.</p>
+        <div id="queue-list" class="workflow-catalog" aria-live="polite"></div>
+        <p id="queue-note" class="workflow-note" role="status">Select a saved project to inspect its durable queue.</p>
+      </section>
+      <section class="studio-shell advanced-panel" aria-labelledby="recipe-packages-heading">
+        <div class="section-heading"><h2 id="recipe-packages-heading">Recipe packages</h2><span>PRIVATE / VALIDATED / NO EXECUTION</span></div>
+        <p class="hint">Export a project recipe only after recording source, license, provenance, and explicit owner approval. Import validates before storage and never queues work.</p>
+        <div class="projects-grid">
+          <section>
+            <label for="recipe-package-select">Project recipe</label>
+            <select id="recipe-package-select"><option value="">No imported recipe</option></select>
+            <label for="package-source">Source *</label>
+            <input id="package-source" type="text" maxlength="500">
+            <label for="package-license">License *</label>
+            <input id="package-license" type="text" maxlength="500">
+            <label for="package-wording">Provenance wording *</label>
+            <textarea id="package-wording" maxlength="1000"></textarea>
+            <label><input id="package-owner-approved" type="checkbox"> I own this recipe package and approve this private transfer.</label>
+            <button id="recipe-package-export" type="button" disabled>Export private package</button>
+          </section>
+          <section>
+            <label for="recipe-package-json">Canonical package</label>
+            <textarea id="recipe-package-json" readonly></textarea>
+            <p id="recipe-package-hashes" class="hint">No package exported.</p>
+            <label for="recipe-package-file">Import package JSON</label>
+            <input id="recipe-package-file" type="file" accept="application/json,.json">
+            <button id="recipe-package-import" type="button" disabled>Validate and import</button>
+          </section>
+        </div>
+        <p id="recipe-package-note" class="workflow-note" role="status">Select a saved project.</p>
+      </section>
+      <section class="studio-shell advanced-panel" aria-labelledby="recipe-gallery-heading">
+        <div class="section-heading"><h2 id="recipe-gallery-heading">Recipe gallery</h2><span>LOCAL / APPROVED / IMPORT ONLY</span></div>
+        <p class="hint">Only packages explicitly approved for the local gallery appear. Import validates the package and never starts execution.</p>
+        <div id="recipe-gallery-grid" class="workflow-catalog" aria-live="polite"></div>
+        <nav class="links" aria-label="Gallery pages">
+          <button id="gallery-previous" type="button" disabled>Previous</button>
+          <button id="gallery-next" type="button" disabled>Next</button>
+        </nav>
+        <label for="gallery-import-file">Validate package JSON</label>
+        <input id="gallery-import-file" type="file" accept="application/json,.json">
+        <button id="gallery-import" type="button" disabled>Validate and import package</button>
+        <p id="gallery-note" class="workflow-note" role="status">Loading local gallery…</p>
       </section>
     </div>
   </details>
@@ -138,6 +258,14 @@
         <ul id="m1-scenes" aria-live="polite"></ul>
         <p class="hint">Reloading this list is read-only and never creates an attempt or submits work.</p>
       </section>
+      <section id="m1-timeline-panel" aria-labelledby="m1-timeline-heading">
+        <h3 id="m1-timeline-heading">Shot timeline</h3>
+        <p id="m1-timeline-note" class="hint" role="status">Select a confirmed scene to see every original shot.</p>
+        <dl id="m1-timeline-facts" class="timeline-facts" aria-live="polite"></dl>
+        <div id="m1-timeline-track" class="timeline-track" role="list" aria-label="Source-frame shot timeline"></div>
+        <button id="m1-timeline-refresh" type="button">Refresh timeline</button>
+        <p id="m1-timeline-boundary" class="hint">Timeline navigation only points at the existing prepare and review controls. A preview starts only after its separate consent box and authorization button.</p>
+      </section>
     </div>
   </section>
   <ol class="steps" aria-label="Workflow"><li data-step="upload" aria-current="step"><span>01</span> Select media</li><li data-step="prepare"><span>02</span> Prepare</li><li data-step="run"><span>03</span> Run</li><li data-step="review"><span>04</span> Review</li></ol>
@@ -200,6 +328,18 @@
     <div class="section-heading"><h2 id="result-heading">Production desk</h2><span id="job-label"></span></div><div class="production"><div><p id="stage" class="eyebrow">PREPARING</p><p id="output" role="status" aria-live="polite"></p><p id="error" role="alert" hidden></p><div id="prepared-links" class="links"></div></div><div><button id="run" type="button" disabled aria-describedby="run-help">Run prepared workflow</button><p id="run-help" class="hint">Preparation must finish before running.</p><button id="retry-status" class="text-button" type="button" hidden>Check job status again</button></div></div>
     <div id="review" hidden><div class="section-heading"><h2>Watch the difference.</h2><span>SOURCE / RESULT</span></div><p class="hint">Compare the original above with the final below, or play the paired review. Review quality yourself; no automated score is provided.</p><div class="review-grid"><figure><video id="final-preview" controls playsinline preload="metadata" aria-label="Final result"></video><figcaption id="final-caption">Final · original audio restored</figcaption></figure><figure><video id="comparison-preview" controls playsinline preload="metadata" aria-label="Side-by-side source and result"></video><figcaption id="comparison-caption">Source / final · paired review</figcaption></figure></div><div id="downloads" class="links"></div></div>
   </section>
+  <section id="multi-person-qc-panel" class="panel" hidden aria-labelledby="multi-person-qc-heading">
+    <div class="section-heading"><h2 id="multi-person-qc-heading">Per-target QC and provenance</h2><span>JOINT OUTPUT</span></div>
+    <div class="review-grid" aria-label="Source and output comparison">
+      <figure><video id="joint-source-video" controls playsinline muted preload="metadata"></video><figcaption>Original source</figcaption></figure>
+      <figure><video id="joint-output-video" controls playsinline preload="metadata"></video><figcaption>Joint output</figcaption></figure>
+    </div>
+    <dl id="joint-qc-facts" class="timeline-facts" aria-live="polite"></dl>
+    <p id="joint-qc-status" class="hint" role="status"></p>
+    <div id="joint-qc-targets"></div>
+    <form id="joint-audio-evidence-form"></form>
+    <button id="joint-provenance-build" type="button">Build canonical provenance pack</button>
+  </section>
   <footer><span>RECASTROOM / INDEPENDENT TOOLS FOR MOVING IMAGES</span><span>Review every export before publication. <a href="/sound-lab.html">Sound lab</a></span></footer>
 </main>
   <div id="walkthrough" class="walkthrough" hidden role="dialog" aria-modal="true" aria-labelledby="walkthrough-heading" data-required="true">
@@ -259,6 +399,12 @@
     </div>
   </div>
   <script src="/projects.js?v=20261027d" defer></script>
+  <script src="/studio.js?v=20261102" defer></script>
   <script src="/m1.js?v=20261027" defer></script>
-  <script src="/studio.js?v=20261030" defer></script>
+  <script src="/queue.js?v=20261102" defer></script>
+  <script src="/recipe_packages.js?v=20261102" defer></script>
+  <script src="/gallery.js?v=20261102" defer></script>
+  <script src="/production_desk.js?v=20261102" defer></script>
+  <script src="/multi_review.js?v=20261102" defer></script>
+  <script src="/timeline.js?v=20261101" defer></script>
 </html>

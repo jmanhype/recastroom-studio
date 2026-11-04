@@ -1,0 +1,27 @@
+command=pvg gates --changed e2cad12 --format text
+commit=8fba6f3c42c7ae1717d250fc4f13bf9d9db8fda9
+started=2026-11-03T20:10:04Z
+[WARN] complexity app/m1_api.py create_m1_router.bind_joint_scene_reference 19>15  (CCN 19 at line 690)
+[WARN] complexity app/m1_api.py create_m1_router.native_effect_readiness 17>15  (CCN 17 at line 435)
+[WARN] complexity app/web/production_desk.js controls 23>15  (CCN 23 at line 78)
+[WARN] complexity app/web/production_desk.js load 19>15  (CCN 19 at line 230)
+[WARN] complexity app/web/production_desk.js render 25>15  (CCN 25 at line 119)
+[WARN] complexity src/openjutsu/edit_service.py _media_plan 28>15  (CCN 28 at line 162)
+[WARN] complexity src/openjutsu/edit_service.py _scene_and_items 22>15  (CCN 22 at line 53)
+[WARN] complexity src/openjutsu/edit_service.py create_revision 15>15  (CCN 15 at line 95)
+[WARN] complexity src/openjutsu/media.py _assemble_plan 28>15  (CCN 28 at line 300)
+[WARN] complexity src/openjutsu/media.py _stream_copy 18>15  (CCN 18 at line 204)
+[WARN] complexity src/openjutsu/take_service.py _candidate_bindings 17>15  (CCN 17 at line 126)
+[WARN] complexity src/openjutsu/take_service.py _validated_current_cpu_window 16>15  (CCN 16 at line 90)
+[WARN] file_loc app/m1_api.py 1299>400  (1299 non-blank lines)
+[WARN] file_loc app/web/index.html 408>400  (408 non-blank lines)
+[WARN] file_loc app/web/production_desk.js 488>400  (488 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/contact-sheet.png 1104>400  (1104 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/fixed-edit.png 687>400  (687 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/native-comparison.png 638>400  (638 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/refusal.png 465>400  (465 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/restart.png 694>400  (694 non-blank lines)
+[WARN] file_loc docs/evidence/sa-m3-studio/stale-refusal.png 447>400  (447 non-blank lines)
+[WARN] file_loc src/openjutsu/media.py 636>400  (636 non-blank lines)
+GATES: PASS (22 warn, 0 skipped)
+exit_code=0

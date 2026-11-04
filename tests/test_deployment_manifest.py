@@ -4,6 +4,8 @@ import json
 import ast
 from pathlib import Path
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 DEPLOY = ROOT / "deploy" / "comfy"
@@ -12,7 +14,8 @@ WORKFLOW_SHA256 = "79fa70d6b9d3e13852e179cff6f9a3aa36637a8543c600c36517be1b4a2d1
 
 
 def load_json(path: Path):
-    return json.loads(path.read_text(encoding="utf-8"))
+    text = path.read_text(encoding="utf-8")
+    return yaml.safe_load(text) if path.suffix == ".yaml" else json.loads(text)
 
 
 def test_workflow_hash_and_birefnet_selection_are_unchanged() -> None:
@@ -224,12 +227,27 @@ def test_build_spec_exactly_matches_asset_manifest() -> None:
     manifest_by_id = {item["id"]: item for item in manifest["assets"]}
     build_sources = {item["sourceUri"] for item in definition["models"]}
 
-    assert build["id"] is None
-    assert build["syncedRevision"] is None
-    assert "no runnable-build or license claim" in build["description"]
+    assert build["id"] == "a894770c-f61b-4a98-a19e-d9eab6de5370"
+    assert build["syncedRevision"] == "2026-11-02T00:25:58.578725Z"
+    assert build["description"] == (
+        "Pinned joint H3 build; release 49b1a0bf completed and one real SDK job "
+        "succeeded. Model and node licenses remain separate from this spec."
+    )
     assert definition["baseComfyVersion"] == "9fe7ef764d0452dcc9dcb925efd076d4e68eece1"
-    assert len(definition["models"]) == 13
-    for item in definition["models"]:
+    assert len(definition["models"]) == 15
+    recorded_items = [item for item in definition["models"] if "sha256" in item]
+    joint_unrecorded_items = [item for item in definition["models"] if "sha256" not in item]
+    assert {item["filename"] for item in joint_unrecorded_items} == {
+        "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+        "minimax_h3_character_swap_v1.0_ref2va_r64_gl.safetensors",
+    }
+    for item in joint_unrecorded_items:
+        assert item["sourceUri"].startswith("https://huggingface.co/")
+        assert not any(
+            asset["source_path"].endswith(item["filename"])
+            for asset in manifest["assets"]
+        )
+    for item in recorded_items:
         matches = [
             asset
             for asset in manifest["assets"]
@@ -251,9 +269,12 @@ def test_build_spec_exactly_matches_asset_manifest() -> None:
         "openjutsu_assets": None,
     }
     assert custom_nodes["openjutsu_assets"] == {
+        "blobId": "034a54fb-7383-4428-b1a2-443dc7b1553b",
+        "localDigest": "0b10981aff1541ca0634d59bcb3b0a33e58f8e6a9bba9959d2d091c8e4daebe1",
+        "localPath": "openjutsu_assets",
+        "localSizeBytes": 3878,
         "name": "openjutsu_assets",
         "source": "local",
-        "localPath": "openjutsu_assets",
     }
 
     turbo_lora = next(

@@ -1,0 +1,20 @@
+INFO:     Started server process [85627]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:63115 (Press CTRL+C to quit)
+INFO:     127.0.0.1:63153 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63154 - "GET /api/projects HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63154 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63157 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scenes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63156 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63155 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63157 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63155 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/takes?shot_id=camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63156 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63155 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/timeline HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63154 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/scene-revisions/scene_9272ec2aeeed473cabcb909a3a2ce73c/shots/camera/native-camera HTTP/1.1" 200 OK
+INFO:     127.0.0.1:63154 - "GET /api/projects/259c9ffb0ae84a0f9b22fbc0a786fce3/takes/take-f32b84fea1e34c0a88f04f90aef1b2c9/comparison HTTP/1.1" 200 OK
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [85627]

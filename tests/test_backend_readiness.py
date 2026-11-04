@@ -115,7 +115,7 @@ def closed_loopback_url():
     try:
         yield f"http://127.0.0.1:{port}"
     finally:
-        pass
+        del server
 
 
 @contextmanager
@@ -365,6 +365,24 @@ def test_ui_guard_preserves_prepared_state_and_requires_fresh_check():
     assert "RUN BLOCKED" in source
     assert "before queueing or uploading" in source
     assert "Check connection again" in (Path(__file__).resolve().parents[1] / "app/web/index.html").read_text(encoding="utf-8")
+
+
+def test_recipe_runtime_snapshots_fail_closed_and_do_not_contact_providers():
+    snapshots = readiness.recipe_readiness_snapshots(
+        "dry_run", "http://127.0.0.1:8188"
+    )
+    assert snapshots[readiness.RecipeRuntimeRole.DRY_RUN].ready is True
+    assert snapshots[readiness.RecipeRuntimeRole.LOCAL_COMFYUI].code == "local_comfyui_not_selected"
+    assert snapshots[readiness.RecipeRuntimeRole.OFFICIAL_SDK].code == "official_sdk_not_selected"
+    assert snapshots[readiness.RecipeRuntimeRole.RETAINED_REPLAY].code == "retained_replay_not_bound"
+    for item in snapshots.values():
+        assert item.message
+
+    sdk = readiness.recipe_readiness_snapshots(
+        "sdk", "http://127.0.0.1:8188", api_key=None, base_url=None, asset_bridge=None
+    )
+    assert sdk[readiness.RecipeRuntimeRole.OFFICIAL_SDK].code == "missing_comfy_api_key"
+    assert "no key was supplied" in sdk[readiness.RecipeRuntimeRole.OFFICIAL_SDK].message
 
 
 def test_ui_distinguishes_proven_legacy_guard_from_unknown_503():

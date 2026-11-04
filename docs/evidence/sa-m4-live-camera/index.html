@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SA-M4 Live Camera Render Review</title>
+  <style>
+    :root { color-scheme: dark; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #08090d; color: #f5f7fa; }
+    body { margin: 0; padding: 40px 24px 72px; }
+    main { max-width: 1440px; margin: auto; }
+    .eyebrow { color: #8ee3b0; letter-spacing: .18em; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+    h1 { font-size: clamp(28px, 5vw, 50px); line-height: 1.05; margin: 10px 0 12px; }
+    .sub { color: #a8b0bd; max-width: 800px; font-size: 16px; line-height: 1.55; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 30px; }
+    .wide { grid-column: 1 / -1; }
+    video, img { width: 100%; border-radius: 14px; background: black; border: 1px solid rgba(255,255,255,.1); display: block; }
+    .label { margin: 8px 4px 0; color: #d8dee8; font-size: 14px; font-weight: 650; }
+    .facts { display: grid; grid-template-columns: repeat(auto-fit,minmax(190px,1fr)); gap: 12px; margin-top: 24px; }
+    .card { background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.09); padding: 16px; border-radius: 12px; }
+    .card strong { display: block; font-size: 12px; text-transform: uppercase; color: #9aa5b5; letter-spacing: .1em; margin-bottom: 8px; }
+    .card span { font-size: 17px; }
+    .notice { margin-top: 26px; padding: 16px 18px; border-left: 3px solid #ffcc66; background: rgba(255,204,102,.09); border-radius: 8px; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: #b9c3d1; word-break: break-all; }
+    a { color: #8ee3b0; }
+    @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Owner-gated qualification · approved</div>
+  <h1>One live camera transform</h1>
+  <p class="sub">This is the repository-owned public gallery source. The right-hand/second player is the fresh local native camera render: a real FFmpeg crop-and-scale transform. It is truthfully <strong>not</strong> 3D novel-view generation and makes no ReAngle-equivalence claim.</p>
+
+  <section class="grid">
+    <div class="wide">
+      <video src="source-vs-camera.mp4" controls autoplay muted loop playsinline preload="metadata"></video>
+      <div class="label">Autoplay comparison — source on the left, fresh camera render on the right. Unmute to hear the copied source audio.</div>
+    </div>
+    <div>
+      <video src="source-review.mp4" controls muted loop playsinline preload="metadata"></video>
+      <div class="label">Original source</div>
+    </div>
+    <div>
+      <video src="camera-render-review.mp4" controls muted loop playsinline preload="metadata"></video>
+      <div class="label">Fresh camera render</div>
+    </div>
+    <div class="wide">
+      <img src="camera-contact-sheet.jpg" alt="Contact sheet from the fresh camera render">
+      <div class="label">Contact sheet</div>
+    </div>
+  </section>
+
+  <section class="facts">
+    <div class="card"><strong>Render attempts</strong><span>1</span></div>
+    <div class="card"><strong>Spend</strong><span>0¢ of 15¢ cap</span></div>
+    <div class="card"><strong>Wall time</strong><span>3.999 s</span></div>
+    <div class="card"><strong>Output</strong><span>1280×426 · 240 frames · 24 fps · 10 s · audio</span></div>
+    <div class="card"><strong>Viewport</strong><span>crop 960×320 at 160,53 → 1280×426</span></div>
+    <div class="card"><strong>Runtime</strong><span>native_camera_transform · local FFmpeg</span></div>
+  </section>
+
+  <div class="notice">
+    <strong>Owner review:</strong> approved by Jay after playback of the hosted source-versus-render review page.
+    <p>Durable render SHA-256: <code>ce94742664ba84b94fa3ec7e38e2e77ab15b2177c99b646e30e11e60237e5731</code></p>
+    <p>Review MP4 SHA-256: <code>f3e148bb4996a040b47d886d9b82a4b697c5c178683bf75afb829f469dae6601</code></p>
+  </div>
+</main>
+</body>
+</html>

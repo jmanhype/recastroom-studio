@@ -1,7 +1,7 @@
 # Release candidate review guide
 
-This is a local release candidate for RecastRoom Studio `0.3.5`. It is ready
-for owner review. The public repository may already exist, but no `v0.3.5` tag,
+This is a local release candidate for RecastRoom Studio `0.4.0`. It is ready
+for owner review. The public repository may already exist, but no `v0.4.0` tag,
 public release, social post, submission form, or remote push is part of this
 path.
 
@@ -98,8 +98,8 @@ After the release commit is clean:
 ```bash
 python tools/build_release_archive.py \
   --commit HEAD \
-  --output work/release/recastroom-studio-v0.3.5.zip \
-  --receipt work/release/recastroom-studio-v0.3.5.receipt.json
+  --output work/release/recastroom-studio-v0.4.0.zip \
+  --receipt work/release/recastroom-studio-v0.4.0.receipt.json
 ```
 
 The tool records the source commit, source Git tree, filtered-content digest,
@@ -117,8 +117,8 @@ unslop application code or media was copied into RecastRoom.
 After the owner approves the exact commit and receipt, and only then:
 
 ```bash
-git tag -a v0.3.5 -m "RecastRoom Studio 0.3.5" <approved-commit>
-git show v0.3.5 --stat
+git tag -a v0.4.0 -m "RecastRoom Studio 0.4.0" <approved-commit>
+git show v0.4.0 --stat
 ```
 
 Do not push the branch or tag during candidate preparation. Publication requires

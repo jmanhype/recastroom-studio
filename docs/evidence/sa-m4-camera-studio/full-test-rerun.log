@@ -1,0 +1,100 @@
+........................................................................ [ 14%]
+........................................................................ [ 28%]
+...............F........................................................ [ 42%]
+........................................................................ [ 56%]
+........................................................................ [ 70%]
+........................................................................ [ 84%]
+........................................................................ [ 98%]
+..........                                                               [100%]
+=================================== FAILURES ===================================
+_ test_replay_file_and_receipt_upload_with_visible_lineage_and_malformed_refusal _
+
+tmp_path = PosixPath('/private/var/folders/7q/tx7m0tg12m5cgq7k8z8q2dzw0000gn/T/pytest-of-speed/pytest-559/test_replay_file_and_receipt_u0')
+
+    def test_replay_file_and_receipt_upload_with_visible_lineage_and_malformed_refusal(tmp_path: Path):
+        store, scene, baseline = _export_fixture(tmp_path)
+        receipt = _strict_receipt(store, baseline.id)
+        service = TakeService(store)
+        service.review(baseline.id, ReviewVerdict.NEEDS_REVIEW, "existing review must remain immutable")
+        service.select(scene.project_id, scene.id, baseline.shot_id, baseline.id, 0)
+        reviews = store.list_reviews(baseline.id)
+        selections = store.list_selections(scene.project_id, scene.id, baseline.shot_id)
+        output = store.resolve_asset(baseline.output.asset_id).path.read_bytes()
+        replay_path = tmp_path / "retained.nut"; replay_path.write_bytes(output)
+        valid_path = tmp_path / "receipt.json"; valid_path.write_text(receipt.to_json(), encoding="utf-8")
+        malformed_path = tmp_path / "malformed.json"; malformed_path.write_text("{", encoding="utf-8")
+        wrong_path = tmp_path / "wrong-lineage.json"
+        wrong_path.write_text(receipt.to_json().replace(f'"{baseline.shot_id}"', '"first"'), encoding="utf-8")
+        evidence = Path(os.environ.get("OJ_5EOQ_EVIDENCE", tmp_path / "evidence"))
+        server = FoundationServer(free_loopback_port(), store.root, tmp_path / "server.log", test_lifespan="off")
+        server.start()
+        try:
+            before = _snapshot(store)
+            files = (replay_path, valid_path, malformed_path, wrong_path)
+            refused = _run_browser(
+                "negative", server, store, evidence, scene.project_id, baseline.id, files)
+            assert [item["status"] for item in refused["posts"] if "replay-import" in item["url"]] == [422, 422]
+            assert _snapshot(store) == before
+>           accepted = _run_browser(
+                "success", server, store, evidence, scene.project_id, baseline.id, files)
+
+tests/test_m1_replay_import_ui.py:291:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+mode = 'success'
+server = <tools.foundation_runtime.FoundationServer object at 0x10c5705d0>
+store = <openjutsu.workspace_store.WorkspaceStore object at 0x10c88cbd0>
+evidence = PosixPath('/private/var/folders/7q/tx7m0tg12m5cgq7k8z8q2dzw0000gn/T/pytest-of-speed/pytest-559/test_replay_file_and_receipt_u0/evidence/success')
+project_id = 'de2291c4e2d04cc2920dacfaf8086707'
+baseline_id = 'take-0c4c3e743d88401b8f096a1c8128e588'
+files = (PosixPath('/private/var/folders/7q/tx7m0tg12m5cgq7k8z8q2dzw0000gn/T/pytest-of-speed/pytest-559/test_replay_file_and_r...rs/7q/tx7m0tg12m5cgq7k8z8q2dzw0000gn/T/pytest-of-speed/pytest-559/test_replay_file_and_receipt_u0/wrong-lineage.json'))
+
+    def _run_browser(mode: str, server: FoundationServer, store: Any, evidence: Path,
+                     project_id: str, baseline_id: str,
+                     files: tuple[Path, Path, Path, Path]) -> dict:
+        evidence = evidence / mode
+        home, temporary = evidence / "browser-home", evidence / "browser-tmp"
+        home.mkdir(parents=True, exist_ok=True); temporary.mkdir(parents=True, exist_ok=True)
+        proxy = _StreamingLoopbackProxy(
+            server, store, evidence / "upstream.json", project_id, fault=mode == "ambiguous")
+        proxy.start()
+        try:
+            result = subprocess.run(
+                [str(BROWSER_PYTHON), "-", mode, proxy.base_url, str(evidence), project_id,
+                 baseline_id, *(str(path) for path in files)],
+                input=_browser_program(), text=True, timeout=120, capture_output=True,
+                env={"PATH": os.environ["PATH"], "HOME": str(home), "TMPDIR": str(temporary),
+                     "PYTHONPATH": os.environ.get("PYTHONPATH", "")},
+            )
+            (evidence / f"browser-stdout-{mode}.log").write_text(result.stdout, encoding="utf-8")
+            (evidence / f"browser-stderr-{mode}.log").write_text(result.stderr, encoding="utf-8")
+>           assert result.returncode == 0, result.stderr
+E           AssertionError: Traceback (most recent call last):
+E               File "<stdin>", line 33, in <module>
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/sync_api/_generated.py", line 21370, in wait_for_selector
+E                 self._sync(
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/_impl/_sync_base.py", line 111, in _sync
+E                 return task.result()
+E                        ^^^^^^^^^^^^^
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/_impl/_page.py", line 431, in wait_for_selector
+E                 return await self._main_frame.wait_for_selector(**locals_to_params(locals()))
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/_impl/_frame.py", line 395, in wait_for_selector
+E                 await self._channel.send(
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/_impl/_connection.py", line 78, in send
+E                 return await self._connection.wrap_api_call(
+E                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               File "<main-repo>/.venv/lib/python3.11/site-packages/playwright/_impl/_connection.py", line 636, in wrap_api_call
+E                 raise rewrite_error(error, f"{parsed_st['apiName']}: {error}") from None
+E             playwright._impl._errors.TimeoutError: Page.wait_for_selector: Timeout 90000ms exceeded.
+E             Call log:
+E               - waiting for locator("#project-select option[value='de2291c4e2d04cc2920dacfaf8086707']")
+E
+E
+E           assert 1 == 0
+E            +  where 1 = CompletedProcess(args=['<main-repo>/.venv/bin/py...ceeded.\nCall log:\n  - waiting for locator("#project-select option[value=\'de2291c4e2d04cc2920dacfaf8086707\']")\n\n').returncode
+
+tests/test_m1_replay_import_ui.py:260: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_m1_replay_import_ui.py::test_replay_file_and_receipt_upload_with_visible_lineage_and_malformed_refusal
+1 failed, 513 passed in 601.11s (0:10:01)

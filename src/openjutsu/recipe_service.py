@@ -13,6 +13,12 @@ import uuid
 from typing import Any
 
 from .config import load_settings
+from .casting import casting_evidence, execution_qualified
+from .casting_service import (
+    CastingService,
+    CastingPlanError,
+    CastingNotQualifiedError as CastingPlanNotQualifiedError,
+)
 from .m1_types import (
     AudioPolicy,
     BoundSubmission,
@@ -25,6 +31,7 @@ from .m1_types import (
     public_json,
 )
 from .pipeline import ManagedWorkflowPreparation, prepare_managed_workflow
+from .recipe_manifest import RecipeManifest
 from .scene_service import SceneService, SceneServiceError
 from .workspace_store import AssetIntegrityError, AssetRecord, WorkspaceStore, WorkspaceStoreError
 
@@ -35,6 +42,10 @@ class RecipeResolutionError(Exception):
 
 class UnsupportedRecipeError(RecipeResolutionError):
     """No pinned allowlist entry matches this recipe/profile."""
+
+
+class CastingNotQualifiedError(UnsupportedRecipeError):
+    """Durable casting metadata cannot be executed by the pinned graph."""
 
 
 class OwnerBlockedRecipeError(UnsupportedRecipeError):
@@ -262,9 +273,11 @@ class RecipeService:
         window_json: dict[str, Any],
         input_sha256: str,
         input_policy: str,
+        casting: dict[str, Any] | None = None,
+        typed_recipe: RecipeManifest | None = None,
     ) -> dict[str, Any]:
         period = {"num": scene.source.timebase.num, "den": scene.source.timebase.den}
-        return {
+        result = {
             "manifest_version": 1,
             "recipe": {"recipe_id": OFFLINE_PIN.recipe_id, "version": OFFLINE_PIN.version,
                 "allowlist_version": ALLOWLIST_VERSION, "profile_id": OFFLINE_PIN.profile_id,
@@ -318,6 +331,16 @@ class RecipeService:
                 "endpoint_fingerprint": OFFLINE_PIN.endpoint_fingerprint},
             "audio_policy": AudioPolicy.SOURCE_EDIT_MAP.value,
         }
+        if casting is not None:
+            result["casting"] = casting
+        if typed_recipe is not None:
+            result["recipe_manifest"] = {
+                "recipe_id": typed_recipe.recipe_id,
+                "version": typed_recipe.version,
+                "canonical_sha256": typed_recipe.canonical_sha256,
+                "graph_sha256": typed_recipe.runtime.graph_sha256,
+            }
+        return result
 
     def resolve(
         self,
@@ -330,13 +353,40 @@ class RecipeService:
         *,
         rights_attested: bool = False,
         word_timing: WordTiming | None = None,
+        cast_plan_asset_id: str | None = None,
+        typed_recipe: RecipeManifest | None = None,
     ) -> ResolvedOperation:
+        if typed_recipe is not None and (
+            not isinstance(typed_recipe, RecipeManifest)
+            or typed_recipe.runtime.graph_sha256 != pin.raw_graph_sha256
+        ):
+            raise UnsupportedRecipeError("typed recipe graph does not match the pinned operation")
         if rights_attested is not True:
             raise UnsupportedRecipeError(
                 "rights_attested must be explicitly true before managed resolution"
             )
         pinned = self._pin(pin)
         scene, shot = self._scene(project_id, scene_revision_id, shot_id)
+        cast_plan = None
+        cast_record = None
+        if cast_plan_asset_id is not None:
+            try:
+                cast_plan, cast_record = CastingService(self._store).load_plan(
+                    project_id,
+                    cast_plan_asset_id,
+                    scene_revision_id=scene_revision_id,
+                    shot_id=shot_id,
+                    expected_character_version=character_version,
+                )
+            except CastingPlanNotQualifiedError as error:
+                raise CastingNotQualifiedError(str(error)) from error
+            except CastingPlanError as error:
+                raise UnsupportedRecipeError(str(error)) from error
+            if not execution_qualified(cast_plan):
+                raise CastingNotQualifiedError(
+                    "CASTING_NOT_QUALIFIED: the pinned offline recipe is qualified only "
+                    "for exactly one largest-person target"
+                )
         try:
             window = SceneService(self._store).validate_window(shot, pinned)
         except SceneServiceError as error:
@@ -433,6 +483,12 @@ class RecipeService:
             window_json=window_json,
             input_sha256=input_record.sha256,
             input_policy=input_policy,
+            casting=(
+                casting_evidence(cast_plan, cast_record.sha256)
+                if cast_plan is not None and cast_record is not None
+                else None
+            ),
+            typed_recipe=typed_recipe,
         )
         timing_binding = None
         if timing_content is not None:
@@ -459,6 +515,8 @@ class RecipeService:
         return self._bind_operation(
             operation, prepared, source, input_record, character, prompt_digest, word_digest,
             timing_binding,
+            cast_plan=cast_plan,
+            cast_record=cast_record,
         )
 
     def _bind_operation(
@@ -471,6 +529,9 @@ class RecipeService:
         prompt_digest: str,
         word_digest: str,
         timing_binding: dict[str, Any] | None = None,
+        *,
+        cast_plan: Any = None,
+        cast_record: Any = None,
     ) -> ResolvedOperation:
         graph_bytes = Path(prepared.job.workflow_path).read_bytes()
         graph_asset = self._store.stage_asset(
@@ -509,6 +570,12 @@ class RecipeService:
         }
         if timing_binding is not None:
             envelope["word_timing"] = timing_binding
+        if cast_plan is not None and cast_record is not None:
+            envelope["casting"] = {
+                "asset_id": cast_record.asset_id,
+                "sha256": cast_record.sha256,
+                **casting_evidence(cast_plan, cast_record.sha256),
+            }
         content = json.dumps(envelope, sort_keys=True, separators=(",", ":")).encode("utf-8")
         binding_asset = self._store.stage_asset(
             operation.project_id, "preparation-binding.json", io.BytesIO(content),

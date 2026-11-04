@@ -1,0 +1,122 @@
+{
+  "browser_journey": "PASS",
+  "counts": {
+    "attempts": 1,
+    "edit_revisions": 1,
+    "exports": 1,
+    "operations": 1,
+    "provider_receipts": 0,
+    "reviews": 1,
+    "selection_events": 1,
+    "takes": 1
+  },
+  "database_sha256_after_restart": "6186c7b873a44643317262a3a18262b3addb47d95a33a19be3ea7408df358602",
+  "database_sha256_before_restart": "6186c7b873a44643317262a3a18262b3addb47d95a33a19be3ea7408df358602",
+  "download_sha256": "153d03bc1f9baa9684d9bfe77639f05a72a19679816f94ea03ed284a212609fa",
+  "export_sha256": "153d03bc1f9baa9684d9bfe77639f05a72a19679816f94ea03ed284a212609fa",
+  "labels": [
+    "native_camera_transform",
+    "local_ffmpeg",
+    "is_3d=false",
+    "NOT 3D novel-view"
+  ],
+  "operation_fingerprint": "d2cc3e6b95af6f7177716973a94ccd1e5cb62be639e5dc741160bc661b35fc99",
+  "operation_id": "native-camera-d2cc3e6b95af6f7177716973",
+  "output_sha256": "68b9a7d88e7d5929429bf4ddc592d50a16f908bae890f2b6704ab3d013d7dc86",
+  "project_id": "259c9ffb0ae84a0f9b22fbc0a786fce3",
+  "qualification_boundary": {
+    "local_transform_is_live_render": false,
+    "owner_authorization_artifact": "present",
+    "owner_authorized_render_artifact": "missing_from_clean_checkout",
+    "three_d_capability_claimed": false
+  },
+  "qualification_gate": {
+    "owner_authorization_missing": {
+      "claims": {
+        "capability": "local_native_camera_viewport",
+        "reangle_equivalence": false,
+        "recast_quality": false,
+        "three_d_capability": false
+      },
+      "evaluator_performed_render": false,
+      "expected_cap_cents": 15,
+      "network_calls": 0,
+      "provider_calls": 0,
+      "reasons": [
+        "owner_authorization_missing"
+      ],
+      "schema_version": 1,
+      "secret_material_exposed": false,
+      "status": "OWNER_BLOCKED"
+    },
+    "render_output_missing": {
+      "claims": {
+        "capability": "local_native_camera_viewport",
+        "reangle_equivalence": false,
+        "recast_quality": false,
+        "three_d_capability": false
+      },
+      "evaluator_performed_render": false,
+      "expected_cap_cents": 15,
+      "network_calls": 0,
+      "provider_calls": 0,
+      "reasons": [
+        "render_artifact_missing"
+      ],
+      "schema_version": 1,
+      "secret_material_exposed": false,
+      "status": "OWNER_BLOCKED"
+    },
+    "spend_over_cap": {
+      "claims": {
+        "capability": "local_native_camera_viewport",
+        "reangle_equivalence": false,
+        "recast_quality": false,
+        "three_d_capability": false
+      },
+      "evaluator_performed_render": false,
+      "expected_cap_cents": 15,
+      "network_calls": 0,
+      "provider_calls": 0,
+      "reasons": [
+        "spend_over_cap"
+      ],
+      "schema_version": 1,
+      "secret_material_exposed": false,
+      "status": "FAIL"
+    },
+    "spend_unknown": {
+      "claims": {
+        "capability": "local_native_camera_viewport",
+        "reangle_equivalence": false,
+        "recast_quality": false,
+        "three_d_capability": false
+      },
+      "evaluator_performed_render": false,
+      "expected_cap_cents": 15,
+      "network_calls": 0,
+      "provider_calls": 0,
+      "reasons": [
+        "spend_unknown"
+      ],
+      "schema_version": 1,
+      "secret_material_exposed": false,
+      "status": "FAIL"
+    }
+  },
+  "requests": {
+    "all_loopback": true,
+    "native_camera_post_count": 1,
+    "provider_calls": 0,
+    "total": 45
+  },
+  "review_verdict": "keeper",
+  "scene_revision_id": "scene_9272ec2aeeed473cabcb909a3a2ce73c",
+  "schema_version": 1,
+  "scope": "complete_sa_m4_camera_journey",
+  "selection_revision": 1,
+  "server_processes": 2,
+  "server_restart": "PASS",
+  "shot_id": "camera",
+  "take_id": "take-f32b84fea1e34c0a88f04f90aef1b2c9"
+}

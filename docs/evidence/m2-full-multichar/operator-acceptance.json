@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "operator": "Jay",
+  "verdict": "accepted",
+  "accepted_at": "2026-11-02T03:54:11Z",
+  "review_medium": "Final source-vs-result playback in RecastRoom",
+  "final_output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+  "provenance_pack_sha256": "96c2eaf9389ee46532ab00ebf107da5a13fe1cb0a0afaaae83b3e7e5a442473a"
+}

@@ -31,9 +31,14 @@ from typing import Any, BinaryIO, Iterator
 import uuid
 
 from .m1_types import (
+    CastPlan,
     AudioPolicy, EditItem, EditRevision, ExportRecord,
     AttemptEvent, AttemptRecord, AttemptState, ExecutionMode, Fence, Receipt,
     BoundSubmission, OutputEvidence,
+    JointAttemptRecord, JointResolvedOperation,
+    JointTargetDefinition,
+    JointAudioEvidence, MultiPersonProvenancePack,
+    TargetQcCriterion, TargetQcRecord,
     RecipePin,
     ReplayReceipt, ReviewRecord, ReviewVerdict,
     SelectionRecord,
@@ -46,6 +51,7 @@ from .m1_types import (
     WindowMap,
     dto_json,
 )
+from .casting import canonical_plan_bytes, casting_evidence
 from .pipeline import _effective_workflow
 
 
@@ -79,6 +85,31 @@ class AssetRecord:
     size_bytes: int
     sha256: str
     protected: bool
+    created_at: str
+
+
+@dataclass(frozen=True)
+class JointAttemptOutputRecord:
+    output_id: str
+    project_id: str
+    operation_id: str
+    attempt_id: str
+    provider_job_id: str
+    output_asset_id: str
+    output_sha256: str
+    frame_count: int
+    recorded_at: str
+
+
+# The complete public pack DTO lives in m1_types; this persistence envelope is
+# the only record that intentionally carries canonical JSON outside that DTO.
+@dataclass(frozen=True)
+class JointProvenancePackRecord:
+    pack_id: str
+    project_id: str
+    operation_id: str
+    canonical_json: str
+    sha256: str
     created_at: str
 
 
@@ -337,6 +368,269 @@ _UNQUALIFIED_IMPORT_EVIDENCE_SQL = """CREATE TABLE unqualified_import_evidence (
     project_id TEXT NOT NULL REFERENCES projects(project_id), shot_id TEXT NOT NULL,
     imported_content_sha256 TEXT NOT NULL, marker_json TEXT NOT NULL,
     marker_sha256 TEXT NOT NULL, created_at TEXT NOT NULL)"""
+
+_JOINT_SCENE_REFERENCE_BUNDLES_SQL = """CREATE TABLE IF NOT EXISTS joint_scene_reference_bundles (
+    bundle_id TEXT PRIMARY KEY, project_id TEXT NOT NULL REFERENCES projects(project_id),
+    scene_revision_id TEXT NOT NULL, shot_id TEXT NOT NULL,
+    bundle_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    scene_reference_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    binding_sha256 TEXT NOT NULL, content_sha256 TEXT NOT NULL,
+    human_inspection_state TEXT NOT NULL
+      CHECK (human_inspection_state IN ('unreviewed', 'accepted', 'rejected')),
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (scene_revision_id, project_id)
+      REFERENCES scene_revisions(scene_revision_id, project_id),
+    FOREIGN KEY (scene_revision_id, shot_id)
+      REFERENCES shots(scene_revision_id, shot_id),
+    UNIQUE (project_id, binding_sha256), UNIQUE (project_id, bundle_asset_id),
+    UNIQUE (bundle_id, project_id))"""
+
+_TARGET_RIGHTS_RECORDS_SQL = """CREATE TABLE IF NOT EXISTS target_rights_records (
+    rights_id TEXT PRIMARY KEY,
+    bundle_id TEXT NOT NULL, project_id TEXT NOT NULL,
+    scene_revision_id TEXT NOT NULL, shot_id TEXT NOT NULL, target_id TEXT NOT NULL,
+    revision INTEGER NOT NULL CHECK (revision > 0),
+    record_sha256 TEXT NOT NULL, source_performer_authority INTEGER NOT NULL
+      CHECK (source_performer_authority IN (0, 1)),
+    replacement_likeness_consent INTEGER NOT NULL
+      CHECK (replacement_likeness_consent IN (0, 1)),
+    license_reference TEXT NOT NULL, reviewer_name TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('unreviewed', 'accepted', 'rejected')),
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (bundle_id, project_id)
+      REFERENCES joint_scene_reference_bundles(bundle_id, project_id),
+    FOREIGN KEY (scene_revision_id, project_id)
+      REFERENCES scene_revisions(scene_revision_id, project_id),
+    FOREIGN KEY (scene_revision_id, shot_id)
+      REFERENCES shots(scene_revision_id, shot_id),
+    UNIQUE (bundle_id, target_id, revision),
+    CHECK (length(record_sha256) = 64 AND record_sha256 NOT GLOB '*[^0-9a-f]*'))"""
+
+_JOINT_SCENE_REFERENCE_TRIGGERS = (
+    """CREATE TRIGGER IF NOT EXISTS joint_scene_reference_binding_immutable BEFORE UPDATE
+       ON joint_scene_reference_bundles WHEN
+         OLD.bundle_id IS NOT NEW.bundle_id OR OLD.project_id IS NOT NEW.project_id
+         OR OLD.scene_revision_id IS NOT NEW.scene_revision_id
+         OR OLD.shot_id IS NOT NEW.shot_id
+         OR OLD.bundle_asset_id IS NOT NEW.bundle_asset_id
+         OR OLD.scene_reference_asset_id IS NOT NEW.scene_reference_asset_id
+         OR OLD.binding_sha256 IS NOT NEW.binding_sha256
+         OR OLD.created_at IS NOT NEW.created_at
+       BEGIN SELECT RAISE(ABORT, 'joint scene-reference binding is immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS target_rights_records_append_only_update BEFORE UPDATE
+       ON target_rights_records BEGIN
+       SELECT RAISE(ABORT, 'target rights records are append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS target_rights_records_append_only_delete BEFORE DELETE
+       ON target_rights_records BEGIN
+       SELECT RAISE(ABORT, 'target rights records cannot be deleted'); END""",
+)
+
+_JOINT_OPERATIONS_SQL = """CREATE TABLE IF NOT EXISTS joint_operations (
+    operation_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    scene_revision_id TEXT NOT NULL,
+    shot_id TEXT NOT NULL,
+    targets_json TEXT NOT NULL,
+    cast_plan_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    scene_reference_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    source_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    bundle_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    cast_plan_sha256 TEXT NOT NULL,
+    bundle_sha256 TEXT NOT NULL,
+    scene_reference_sha256 TEXT NOT NULL,
+    source_sha256 TEXT NOT NULL,
+    graph_sha256 TEXT NOT NULL,
+    effective_graph_sha256 TEXT NOT NULL,
+    captions_json TEXT NOT NULL,
+    seed INTEGER NOT NULL CHECK (seed >= 0 AND seed < 9223372036854775808),
+    backend_profile TEXT NOT NULL CHECK (backend_profile = 'joint_sdk_v1'),
+    rights_attested INTEGER NOT NULL CHECK (rights_attested = 1),
+    canonical_json TEXT NOT NULL,
+    fingerprint TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (scene_revision_id, project_id)
+      REFERENCES scene_revisions(scene_revision_id, project_id),
+    FOREIGN KEY (scene_revision_id, shot_id) REFERENCES shots(scene_revision_id, shot_id),
+    UNIQUE (project_id, fingerprint),
+    CHECK (length(cast_plan_sha256) = 64 AND cast_plan_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(bundle_sha256) = 64 AND bundle_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(scene_reference_sha256) = 64 AND scene_reference_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(source_sha256) = 64 AND source_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(graph_sha256) = 64 AND graph_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(effective_graph_sha256) = 64 AND effective_graph_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(fingerprint) = 64 AND fingerprint NOT GLOB '*[^0-9a-f]*'))"""
+
+_JOINT_ATTEMPTS_SQL = """CREATE TABLE IF NOT EXISTS joint_attempts (
+    attempt_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    operation_id TEXT NOT NULL REFERENCES joint_operations(operation_id),
+    client_request_id TEXT NOT NULL,
+    backend_profile TEXT NOT NULL CHECK (backend_profile = 'joint_sdk_v1'),
+    state TEXT NOT NULL CHECK (state = 'authorized_not_submitted'),
+    created_at TEXT NOT NULL,
+    UNIQUE (project_id, client_request_id),
+    UNIQUE (project_id, operation_id, client_request_id))"""
+
+_JOINT_ATTEMPT_OUTPUTS_SQL = """CREATE TABLE IF NOT EXISTS joint_attempt_outputs (
+    output_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    operation_id TEXT NOT NULL REFERENCES joint_operations(operation_id),
+    attempt_id TEXT NOT NULL REFERENCES joint_attempts(attempt_id),
+    provider_job_id TEXT NOT NULL,
+    output_asset_id TEXT NOT NULL REFERENCES assets(asset_id),
+    output_sha256 TEXT NOT NULL,
+    frame_count INTEGER NOT NULL CHECK (frame_count > 0),
+    recorded_at TEXT NOT NULL,
+    UNIQUE (project_id, attempt_id, provider_job_id),
+    UNIQUE (attempt_id),
+    CHECK (length(output_sha256) = 64 AND output_sha256 NOT GLOB '*[^0-9a-f]*'))"""
+
+_JOINT_TARGET_QC_SQL = """CREATE TABLE IF NOT EXISTS joint_target_qc (
+    record_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    operation_id TEXT NOT NULL REFERENCES joint_operations(operation_id),
+    target_id TEXT NOT NULL,
+    criteria_json TEXT NOT NULL,
+    overall_verdict TEXT NOT NULL CHECK (overall_verdict IN ('pass','needs_review','fail')),
+    reviewer_name TEXT NOT NULL,
+    review_medium TEXT NOT NULL,
+    reviewed_at TEXT NOT NULL,
+    output_sha256 TEXT NOT NULL,
+    record_sha256 TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (project_id, operation_id, record_id),
+    CHECK (length(output_sha256) = 64 AND output_sha256 NOT GLOB '*[^0-9a-f]*'),
+    CHECK (length(record_sha256) = 64 AND record_sha256 NOT GLOB '*[^0-9a-f]*'))"""
+
+_JOINT_AUDIO_EVIDENCE_SQL = """CREATE TABLE IF NOT EXISTS joint_audio_evidence (
+    operation_id TEXT PRIMARY KEY REFERENCES joint_operations(operation_id),
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    evidence_json TEXT NOT NULL,
+    recorded_at TEXT NOT NULL,
+    UNIQUE (project_id, operation_id))"""
+
+_JOINT_PROVENANCE_PACKS_SQL = """CREATE TABLE IF NOT EXISTS joint_provenance_packs (
+    pack_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    operation_id TEXT NOT NULL REFERENCES joint_operations(operation_id),
+    canonical_json TEXT NOT NULL,
+    sha256 TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (project_id, operation_id),
+    CHECK (length(sha256) = 64 AND sha256 NOT GLOB '*[^0-9a-f]*'))"""
+
+_WEBHOOK_SUBSCRIPTIONS_SQL = """CREATE TABLE IF NOT EXISTS webhook_subscriptions (
+    subscription_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    destination_url TEXT NOT NULL,
+    secret_hex TEXT NOT NULL,
+    events_json TEXT NOT NULL,
+    state TEXT NOT NULL CHECK (state IN ('active', 'deleted')),
+    cursor_event_id TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (project_id, subscription_id))"""
+
+_WEBHOOK_DELIVERIES_SQL = """CREATE TABLE IF NOT EXISTS webhook_deliveries (
+    delivery_id TEXT PRIMARY KEY,
+    project_id TEXT NOT NULL REFERENCES projects(project_id),
+    subscription_id TEXT NOT NULL REFERENCES webhook_subscriptions(subscription_id),
+    event_id TEXT NOT NULL REFERENCES attempt_events(event_id),
+    status TEXT NOT NULL CHECK (status IN ('retrying', 'succeeded', 'dead')),
+    attempts INTEGER NOT NULL CHECK (attempts BETWEEN 1 AND 4),
+    next_eligibility_at TEXT NOT NULL,
+    response_status INTEGER,
+    error_code TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    UNIQUE (subscription_id, event_id))"""
+
+_JOINT_QC_TRIGGERS = (
+    """CREATE TRIGGER IF NOT EXISTS joint_target_qc_scope_insert BEFORE INSERT
+       ON joint_target_qc WHEN NOT EXISTS (
+         SELECT 1 FROM joint_operations o WHERE o.operation_id=NEW.operation_id
+           AND o.project_id=NEW.project_id)
+         OR NOT EXISTS (SELECT 1 FROM joint_attempt_outputs x
+           WHERE x.operation_id=NEW.operation_id AND x.project_id=NEW.project_id
+             AND x.output_sha256=NEW.output_sha256)
+       BEGIN SELECT RAISE(ABORT, 'joint target QC scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_target_qc_append_only_update BEFORE UPDATE
+       ON joint_target_qc BEGIN
+       SELECT RAISE(ABORT, 'joint target QC records are append-only'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_target_qc_append_only_delete BEFORE DELETE
+       ON joint_target_qc BEGIN
+       SELECT RAISE(ABORT, 'joint target QC records cannot be deleted'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_audio_scope_insert BEFORE INSERT
+       ON joint_audio_evidence WHEN NOT EXISTS (
+         SELECT 1 FROM joint_operations o WHERE o.operation_id=NEW.operation_id
+           AND o.project_id=NEW.project_id)
+       BEGIN SELECT RAISE(ABORT, 'joint audio evidence scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_provenance_pack_scope_insert BEFORE INSERT
+       ON joint_provenance_packs WHEN NOT EXISTS (
+         SELECT 1 FROM joint_operations o WHERE o.operation_id=NEW.operation_id
+           AND o.project_id=NEW.project_id)
+       BEGIN SELECT RAISE(ABORT, 'joint provenance pack scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_provenance_pack_immutable_update BEFORE UPDATE
+       ON joint_provenance_packs BEGIN
+       SELECT RAISE(ABORT, 'joint provenance packs are immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_provenance_pack_immutable_delete BEFORE DELETE
+       ON joint_provenance_packs BEGIN
+       SELECT RAISE(ABORT, 'joint provenance packs cannot be deleted'); END""",
+)
+
+_JOINT_OPERATION_TRIGGERS = (
+    """CREATE TRIGGER IF NOT EXISTS joint_operation_scope_insert BEFORE INSERT
+       ON joint_operations WHEN NOT EXISTS (
+         SELECT 1 FROM shots s JOIN scene_revisions r USING(scene_revision_id)
+         WHERE s.scene_revision_id=NEW.scene_revision_id AND s.shot_id=NEW.shot_id
+           AND r.project_id=NEW.project_id)
+         OR EXISTS (SELECT 1 FROM assets WHERE asset_id=NEW.cast_plan_asset_id
+           AND (project_id != NEW.project_id OR protected != 1 OR role != 'cast_plan'
+                OR sha256 != NEW.cast_plan_sha256))
+         OR EXISTS (SELECT 1 FROM assets WHERE asset_id=NEW.scene_reference_asset_id
+           AND (project_id != NEW.project_id OR protected != 1 OR role != 'joint_scene_reference'
+                OR sha256 != NEW.scene_reference_sha256))
+         OR EXISTS (SELECT 1 FROM assets WHERE asset_id=NEW.source_asset_id
+           AND (project_id != NEW.project_id OR protected != 1 OR role != 'source'
+                OR sha256 != NEW.source_sha256))
+         OR EXISTS (SELECT 1 FROM assets WHERE asset_id=NEW.bundle_asset_id
+           AND (project_id != NEW.project_id OR protected != 1
+                OR role != 'joint_scene_reference_bundle'))
+       BEGIN SELECT RAISE(ABORT, 'joint operation scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_operation_immutable_update BEFORE UPDATE
+       ON joint_operations BEGIN
+       SELECT RAISE(ABORT, 'joint operation is immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_operation_immutable_delete BEFORE DELETE
+       ON joint_operations BEGIN
+       SELECT RAISE(ABORT, 'joint operation cannot be deleted'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_scope_insert BEFORE INSERT
+       ON joint_attempts WHEN NOT EXISTS (
+         SELECT 1 FROM joint_operations o WHERE o.operation_id=NEW.operation_id
+           AND o.project_id=NEW.project_id AND o.backend_profile=NEW.backend_profile)
+       BEGIN SELECT RAISE(ABORT, 'joint attempt scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_immutable_update BEFORE UPDATE
+       ON joint_attempts BEGIN
+       SELECT RAISE(ABORT, 'joint attempt authorization is immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_immutable_delete BEFORE DELETE
+       ON joint_attempts BEGIN
+       SELECT RAISE(ABORT, 'joint attempt authorization cannot be deleted'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_output_scope_insert BEFORE INSERT
+       ON joint_attempt_outputs WHEN NOT EXISTS (
+         SELECT 1 FROM joint_attempts a JOIN joint_operations o USING(operation_id)
+         WHERE a.attempt_id=NEW.attempt_id AND o.operation_id=NEW.operation_id
+           AND a.project_id=NEW.project_id AND o.project_id=NEW.project_id)
+         OR EXISTS (SELECT 1 FROM assets WHERE asset_id=NEW.output_asset_id
+           AND (project_id != NEW.project_id OR protected != 1
+                OR role != 'joint_attempt_output' OR sha256 != NEW.output_sha256))
+       BEGIN SELECT RAISE(ABORT, 'joint attempt output scope is invalid'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_output_immutable_update BEFORE UPDATE
+       ON joint_attempt_outputs BEGIN
+       SELECT RAISE(ABORT, 'joint attempt output is immutable'); END""",
+    """CREATE TRIGGER IF NOT EXISTS joint_attempt_output_immutable_delete BEFORE DELETE
+       ON joint_attempt_outputs BEGIN
+       SELECT RAISE(ABORT, 'joint attempt output cannot be deleted'); END""",
+)
+
 
 _UNQUALIFIED_MARKER = (
     '{"historical_metadata_state":"absent","import_contract_version":1}'
@@ -655,6 +949,407 @@ class WorkspaceStore:
         return AttemptRecord(row["attempt_id"], row["project_id"], row["operation_id"],
             row["client_request_id"], ExecutionMode(row["mode"]), row["challenger_of"],
             AttemptState(row["state"]), row["provider_id"], row["revision"])
+
+    @staticmethod
+    def _joint_attempt(row: sqlite3.Row) -> JointAttemptRecord:
+        return JointAttemptRecord(
+            str(row["attempt_id"]), str(row["project_id"]), str(row["operation_id"]),
+            str(row["client_request_id"]), str(row["backend_profile"]),
+            str(row["state"]), str(row["created_at"]),
+        )
+
+    def save_joint_operation(self, operation: JointResolvedOperation) -> JointResolvedOperation:
+        """Persist one immutable, canonical multi-target joint operation."""
+        if not isinstance(operation, JointResolvedOperation):
+            raise ValidationError("joint operation must be a typed record")
+        self._validate_id(operation.project_id, "project", _ASSET_OR_PROJECT_ID)
+        self._validate_id(operation.id, "joint operation", _EXTERNAL_ID)
+        values = (
+            operation.id, operation.project_id, operation.scene_revision_id, operation.shot_id,
+            json.dumps([dto_json(target) for target in operation.targets], separators=(",", ":")),
+            operation.cast_plan_asset_id, operation.scene_reference_asset_id,
+            operation.source_asset_id, operation.bundle_asset_id,
+            operation.cast_plan_sha256, operation.bundle_sha256,
+            operation.scene_reference_sha256, operation.source_sha256,
+            operation.graph_sha256, operation.effective_graph_sha256,
+            json.dumps(list(operation.captions), separators=(",", ":")),
+            operation.seed, operation.backend_profile, int(operation.rights_attested),
+            operation.canonical_json, operation.fingerprint, _timestamp(),
+        )
+        with self._transaction() as db:
+            self._require_project(db, operation.project_id)
+            existing = db.execute(
+                "SELECT * FROM joint_operations WHERE project_id=? AND fingerprint=?",
+                (operation.project_id, operation.fingerprint),
+            ).fetchone()
+            if existing is not None:
+                persisted = self._joint_operation(existing)
+                if persisted != operation:
+                    raise ValidationError("joint operation fingerprint collision")
+                return persisted
+            db.execute(
+                "INSERT INTO joint_operations VALUES (" + ",".join("?" for _ in values) + ")",
+                values,
+            )
+        return self.get_joint_operation(operation.project_id, operation.id)
+
+    def get_joint_operation(
+        self, project_id: str, operation_id: str
+    ) -> JointResolvedOperation:
+        self._validate_id(project_id, "project", _ASSET_OR_PROJECT_ID)
+        self._validate_id(operation_id, "joint operation", _EXTERNAL_ID)
+        with self._connect() as db:
+            self._require_project(db, project_id)
+            row = db.execute(
+                "SELECT * FROM joint_operations WHERE project_id=? AND operation_id=?",
+                (project_id, operation_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("joint operation not found")
+        return self._joint_operation(row)
+
+    def _joint_operation(self, row: sqlite3.Row) -> JointResolvedOperation:
+        try:
+            targets = tuple(
+                JointTargetDefinition.from_json(item)
+                for item in json.loads(str(row["targets_json"]))
+            )
+            captions = tuple(json.loads(str(row["captions_json"])))
+            return JointResolvedOperation(
+                id=str(row["operation_id"]), project_id=str(row["project_id"]),
+                scene_revision_id=str(row["scene_revision_id"]), shot_id=str(row["shot_id"]),
+                targets=targets, cast_plan_asset_id=str(row["cast_plan_asset_id"]),
+                scene_reference_asset_id=str(row["scene_reference_asset_id"]),
+                source_asset_id=str(row["source_asset_id"]),
+                bundle_asset_id=str(row["bundle_asset_id"]),
+                cast_plan_sha256=str(row["cast_plan_sha256"]),
+                bundle_sha256=str(row["bundle_sha256"]),
+                scene_reference_sha256=str(row["scene_reference_sha256"]),
+                source_sha256=str(row["source_sha256"]), graph_sha256=str(row["graph_sha256"]),
+                effective_graph_sha256=str(row["effective_graph_sha256"]),
+                captions=captions, seed=int(row["seed"]),
+                backend_profile=str(row["backend_profile"]),
+                rights_attested=bool(row["rights_attested"]),
+                canonical_json=str(row["canonical_json"]), fingerprint=str(row["fingerprint"]),
+            )
+        except (TypeError, ValueError, json.JSONDecodeError) as error:
+            raise ValidationError("joint operation record is malformed") from error
+
+    def authorize_joint_attempt(
+        self, operation: JointResolvedOperation, client_request_id: str,
+        backend_profile: str,
+    ) -> tuple[JointAttemptRecord, bool]:
+        self._validate_id(client_request_id, "joint request", _EXTERNAL_ID)
+        if self.get_joint_operation(operation.project_id, operation.id) != operation:
+            raise ValidationError("invalid joint authorization")
+        if backend_profile != operation.backend_profile:
+            raise ValidationError("joint authorization backend does not match operation")
+        with self._transaction() as db:
+            row = db.execute(
+                "SELECT * FROM joint_attempts WHERE project_id=? AND client_request_id=?",
+                (operation.project_id, client_request_id),
+            ).fetchone()
+            if row is not None:
+                if (
+                    str(row["operation_id"]) != operation.id
+                    or str(row["backend_profile"]) != backend_profile
+                ):
+                    raise AttemptConflictError("JOINT_REQUEST_KEY_CONFLICT")
+                return self._joint_attempt(row), False
+            attempt = JointAttemptRecord(
+                "joint_attempt-" + uuid.uuid4().hex, operation.project_id, operation.id,
+                client_request_id, backend_profile, "authorized_not_submitted", _timestamp(),
+            )
+            db.execute(
+                "INSERT INTO joint_attempts VALUES (?,?,?,?,?,?,?)",
+                (attempt.id, attempt.project_id, attempt.operation_id,
+                 attempt.client_request_id, attempt.backend_profile, attempt.state,
+                 attempt.created_at),
+            )
+            return attempt, True
+
+    def list_joint_attempts(
+        self, project_id: str, operation_id: str | None = None
+    ) -> list[JointAttemptRecord]:
+        self.get_project(project_id)
+        with self._connect() as db:
+            if operation_id is None:
+                rows = db.execute(
+                    "SELECT * FROM joint_attempts WHERE project_id=? ORDER BY created_at,attempt_id",
+                    (project_id,),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    """SELECT * FROM joint_attempts WHERE project_id=? AND operation_id=?
+                       ORDER BY created_at,attempt_id""",
+                    (project_id, operation_id),
+                ).fetchall()
+        return [self._joint_attempt(row) for row in rows]
+
+    def record_joint_attempt_output(
+        self,
+        *,
+        project_id: str,
+        operation_id: str,
+        attempt_id: str,
+        provider_job_id: str,
+        output_asset_id: str,
+        output_sha256: str,
+        frame_count: int,
+    ) -> JointAttemptOutputRecord:
+        """Attach exactly one immutable protected output to a joint attempt."""
+        self.get_project(project_id)
+        self._validate_id(operation_id, "joint operation", _EXTERNAL_ID)
+        self._validate_id(attempt_id, "joint attempt", _EXTERNAL_ID)
+        self._validate_id(provider_job_id, "provider job", _EXTERNAL_ID)
+        self._validate_id(output_asset_id, "joint output", _ASSET_OR_PROJECT_ID)
+        if (
+            not isinstance(output_sha256, str)
+            or not re.fullmatch(r"[0-9a-f]{64}", output_sha256)
+            or isinstance(frame_count, bool)
+            or not isinstance(frame_count, int)
+            or frame_count <= 0
+        ):
+            raise ValidationError("joint attempt output evidence is malformed")
+        with self._transaction() as db:
+            scope = db.execute(
+                """SELECT a.project_id,a.operation_id FROM joint_attempts a
+                   JOIN joint_operations o USING(operation_id)
+                   WHERE a.attempt_id=?""",
+                (attempt_id,),
+            ).fetchone()
+            if scope is None or tuple(scope) != (project_id, operation_id):
+                raise NotFoundError("joint attempt not found")
+            asset = db.execute(
+                """SELECT project_id,protected,role,sha256 FROM assets WHERE asset_id=?""",
+                (output_asset_id,),
+            ).fetchone()
+            if asset is None or tuple(asset) != (
+                project_id, 1, "joint_attempt_output", output_sha256,
+            ):
+                raise ValidationError("joint output asset does not match its evidence")
+            existing = db.execute(
+                "SELECT * FROM joint_attempt_outputs WHERE attempt_id=?", (attempt_id,)
+            ).fetchone()
+            output_id = (
+                "joint_output-" + uuid.uuid4().hex
+                if existing is None
+                else str(existing["output_id"])
+            )
+            values = (
+                output_id, project_id, operation_id, attempt_id, provider_job_id,
+                output_asset_id, output_sha256, frame_count, _timestamp(),
+            )
+            if existing is None:
+                db.execute(
+                    "INSERT INTO joint_attempt_outputs VALUES (" +
+                    ",".join("?" for _ in values) + ")",
+                    values,
+                )
+            elif tuple(existing[key] for key in (
+                "output_id", "project_id", "operation_id", "attempt_id",
+                "provider_job_id", "output_asset_id", "output_sha256", "frame_count",
+            )) != values[:-1]:
+                raise ValidationError("joint attempt output is immutable")
+        return self.get_joint_attempt_output(project_id, attempt_id)
+
+    def get_joint_attempt_output(
+        self, project_id: str, attempt_id: str
+    ) -> JointAttemptOutputRecord:
+        self.get_project(project_id)
+        self._validate_id(attempt_id, "joint attempt", _EXTERNAL_ID)
+        with self._connect() as db:
+            row = db.execute(
+                "SELECT * FROM joint_attempt_outputs WHERE project_id=? AND attempt_id=?",
+                (project_id, attempt_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("joint attempt output not found")
+        return JointAttemptOutputRecord(
+            str(row["output_id"]), str(row["project_id"]), str(row["operation_id"]),
+            str(row["attempt_id"]), str(row["provider_job_id"]),
+            str(row["output_asset_id"]), str(row["output_sha256"]),
+            int(row["frame_count"]), str(row["recorded_at"]),
+        )
+
+    def get_joint_output_for_operation(
+        self, project_id: str, operation_id: str
+    ) -> JointAttemptOutputRecord:
+        self.get_joint_operation(project_id, operation_id)
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT * FROM joint_attempt_outputs
+                   WHERE project_id=? AND operation_id=?""",
+                (project_id, operation_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("joint operation output not found")
+        return JointAttemptOutputRecord(
+            str(row["output_id"]), str(row["project_id"]), str(row["operation_id"]),
+            str(row["attempt_id"]), str(row["provider_job_id"]),
+            str(row["output_asset_id"]), str(row["output_sha256"]),
+            int(row["frame_count"]), str(row["recorded_at"]),
+        )
+
+    def append_joint_target_qc(self, record: TargetQcRecord) -> TargetQcRecord:
+        """Append one immutable per-target human review after scope validation."""
+        if not isinstance(record, TargetQcRecord):
+            raise ValidationError("joint target QC must be a typed record")
+        operation = self.get_joint_operation(record.project_id, record.joint_operation_id)
+        output = self.get_joint_output_for_operation(record.project_id, record.joint_operation_id)
+        target_ids = {target.target_id for target in operation.targets}
+        if record.target_id not in target_ids or record.output_sha256 != output.output_sha256:
+            raise ValidationError("joint target QC does not match its operation output")
+        with self._transaction() as db:
+            if db.execute(
+                "SELECT 1 FROM joint_target_qc WHERE record_id=?", (record.record_id,)
+            ).fetchone() is not None:
+                raise ValidationError("joint target QC record already exists")
+            db.execute(
+                "INSERT INTO joint_target_qc VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    record.record_id, record.project_id, record.joint_operation_id,
+                    record.target_id,
+                    json.dumps(
+                        [dto_json(item) for item in record.criteria],
+                        separators=(",", ":"),
+                    ),
+                    record.overall_verdict, record.reviewer_name, record.review_medium,
+                    record.reviewed_at, record.output_sha256, record.record_sha256,
+                    _timestamp(),
+                ),
+            )
+        return record
+
+    def list_joint_target_qc(
+        self, project_id: str, operation_id: str, *, target_id: str | None = None
+    ) -> list[TargetQcRecord]:
+        self.get_joint_operation(project_id, operation_id)
+        with self._connect() as db:
+            if target_id is None:
+                rows = db.execute(
+                    """SELECT * FROM joint_target_qc WHERE project_id=? AND operation_id=?
+                       ORDER BY created_at,record_id""",
+                    (project_id, operation_id),
+                ).fetchall()
+            else:
+                rows = db.execute(
+                    """SELECT * FROM joint_target_qc
+                       WHERE project_id=? AND operation_id=? AND target_id=?
+                       ORDER BY created_at,record_id""",
+                    (project_id, operation_id, target_id),
+                ).fetchall()
+        return [self._joint_target_qc(row) for row in rows]
+
+    @staticmethod
+    def _joint_target_qc(row: sqlite3.Row) -> TargetQcRecord:
+        try:
+            return TargetQcRecord(
+                record_id=str(row["record_id"]), project_id=str(row["project_id"]),
+                joint_operation_id=str(row["operation_id"]),
+                target_id=str(row["target_id"]),
+                criteria=tuple(
+                    TargetQcCriterion.from_json(item)
+                    for item in json.loads(str(row["criteria_json"]))
+                ),
+                overall_verdict=str(row["overall_verdict"]),
+                reviewer_name=str(row["reviewer_name"]),
+                review_medium=str(row["review_medium"]),
+                reviewed_at=str(row["reviewed_at"]),
+                output_sha256=str(row["output_sha256"]),
+                record_sha256=str(row["record_sha256"]),
+            )
+        except (TypeError, ValueError, json.JSONDecodeError) as error:
+            raise ValidationError("joint target QC record is malformed") from error
+
+    def set_joint_audio_evidence(
+        self, project_id: str, operation_id: str, evidence: JointAudioEvidence
+    ) -> JointAudioEvidence:
+        """Attach one immutable measured audio record to a joint operation."""
+        if not isinstance(evidence, JointAudioEvidence):
+            raise ValidationError("joint audio evidence must be a typed record")
+        self.get_joint_output_for_operation(project_id, operation_id)
+        with self._transaction() as db:
+            existing = db.execute(
+                """SELECT evidence_json FROM joint_audio_evidence
+                   WHERE project_id=? AND operation_id=?""",
+                (project_id, operation_id),
+            ).fetchone()
+            if existing is not None:
+                persisted = JointAudioEvidence.from_json(existing["evidence_json"])
+                if persisted != evidence:
+                    raise ValidationError("joint audio evidence is immutable")
+                return persisted
+            db.execute(
+                "INSERT INTO joint_audio_evidence VALUES (?,?,?,?)",
+                (operation_id, project_id, evidence.to_json(), _timestamp()),
+            )
+        return evidence
+
+    def get_joint_audio_evidence(
+        self, project_id: str, operation_id: str
+    ) -> JointAudioEvidence:
+        self.get_joint_operation(project_id, operation_id)
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT evidence_json FROM joint_audio_evidence
+                   WHERE project_id=? AND operation_id=?""",
+                (project_id, operation_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("joint audio evidence not found")
+        return JointAudioEvidence.from_json(row["evidence_json"])
+
+    def save_joint_provenance_pack(
+        self, pack: MultiPersonProvenancePack
+    ) -> JointProvenancePackRecord:
+        """Persist one canonical, immutable public pack."""
+        if not isinstance(pack, MultiPersonProvenancePack):
+            raise ValidationError("joint provenance pack must be a typed record")
+        canonical = pack.to_json()
+        if MultiPersonProvenancePack.from_json(canonical) != pack:
+            raise ValidationError("joint provenance pack does not round-trip")
+        canonical_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+        with self._transaction() as db:
+            existing = db.execute(
+                """SELECT * FROM joint_provenance_packs
+                   WHERE project_id=? AND operation_id=?""",
+                (pack.project_id, pack.joint_operation_id),
+            ).fetchone()
+            record = JointProvenancePackRecord(
+                "pack-" + uuid.uuid4().hex if existing is None else str(existing["pack_id"]),
+                pack.project_id, pack.joint_operation_id, canonical,
+                canonical_sha256,
+                _timestamp() if existing is None else str(existing["created_at"]),
+            )
+            if existing is None:
+                db.execute(
+                    "INSERT INTO joint_provenance_packs VALUES (?,?,?,?,?,?)",
+                    (record.pack_id, record.project_id, record.operation_id,
+                     record.canonical_json, record.sha256, record.created_at),
+                )
+            elif (existing["canonical_json"], existing["sha256"]) != (
+                record.canonical_json, record.sha256
+            ):
+                raise ValidationError("joint provenance pack is immutable")
+        return record
+
+    def get_joint_provenance_pack(
+        self, project_id: str, operation_id: str
+    ) -> JointProvenancePackRecord:
+        self.get_joint_operation(project_id, operation_id)
+        with self._connect() as db:
+            row = db.execute(
+                """SELECT * FROM joint_provenance_packs
+                   WHERE project_id=? AND operation_id=?""",
+                (project_id, operation_id),
+            ).fetchone()
+        if row is None:
+            raise NotFoundError("joint provenance pack not found")
+        return JointProvenancePackRecord(
+            str(row["pack_id"]), str(row["project_id"]), str(row["operation_id"]),
+            str(row["canonical_json"]), str(row["sha256"]), str(row["created_at"]),
+        )
 
     def _lookup_attempt(self, attempt_id: str) -> AttemptRecord:
         self._validate_id(attempt_id, "attempt", _EXTERNAL_ID)
@@ -978,6 +1673,43 @@ class WorkspaceStore:
             str(row["operation_id"]) if row["operation_id"] is not None else None,
             output, str(row["origin"]), bool(row["qualified"]))
 
+    def _camera_take_scope(
+        self, attempt: AttemptRecord, operation: ResolvedOperation,
+        operation_manifest: dict[str, Any], scene: SceneRevision,
+        evidence: OutputEvidence,
+    ) -> bool:
+        from .native_camera import NATIVE_CAMERA_PIN
+        with self._connect() as db:
+            measured = db.execute(
+                """SELECT payload_json FROM attempt_events WHERE attempt_id=?
+                   AND kind='native_camera_measurement' ORDER BY sequence DESC LIMIT 1""",
+                (attempt.id,),
+            ).fetchone()
+            receipt = db.execute(
+                """SELECT payload_json FROM attempt_events WHERE attempt_id=?
+                   AND kind='native_camera_receipt' ORDER BY sequence DESC LIMIT 1""",
+                (attempt.id,),
+            ).fetchone()
+        measurement = json.loads(measured[0]) if measured is not None else {}
+        receipt_payload = json.loads(receipt[0]) if receipt is not None else {}
+        viewport = operation_manifest.get("viewport", {})
+        return (
+            operation.pin == NATIVE_CAMERA_PIN
+            and operation_manifest.get("source", {}).get("asset_id") == scene.source.asset_id
+            and operation_manifest.get("source", {}).get("sha256") == scene.source.sha256
+            and measurement.get("sha256") == evidence.sha256
+            and measurement.get("frame_count") == evidence.frame_count
+            and measurement.get("timebase") == json.loads(evidence.timebase.to_json())
+            and measurement.get("width") == viewport.get("output_width")
+            and measurement.get("height") == viewport.get("output_height")
+            and receipt_payload.get("operation_kind") == "native_camera_transform"
+            and receipt_payload.get("runtime") == "local_ffmpeg"
+            and receipt_payload.get("is_3d") is False
+            and receipt_payload.get("novel_view_notice") == "NOT 3D novel-view"
+            and evidence.timebase == operation.window.render_timebase
+            and evidence.receipt is None
+        )
+
     def register_take(self, fence: Fence, evidence: OutputEvidence) -> TakeRecord:
         """Atomically derive the only qualified take scope from verified execution."""
         if not isinstance(fence, Fence) or not isinstance(evidence, OutputEvidence):
@@ -985,19 +1717,49 @@ class WorkspaceStore:
         attempt = self._lookup_attempt(fence.attempt_id)
         operation = self.get_operation(attempt.project_id, attempt.operation_id)
         scene = self.get_scene_revision(operation.project_id, operation.scene_revision_id)
-        character = self.get_character_version(*operation.character_version)
-        self.verify_preparation_binding(operation.project_id, operation.id, operation.fingerprint,
-            source_asset_id=scene.source.asset_id,
-            reference_asset_ids=tuple(character.reference_asset_ids))
-        if (attempt.mode != ExecutionMode.DRY_RUN or self._receipt(attempt) != evidence.receipt
+        operation_manifest = json.loads(operation.canonical_json)
+        native = operation_manifest.get("kind") == "native_whole_frame_effect"
+        camera = operation_manifest.get("kind") == "native_camera_transform"
+        if native:
+            from .native_effect import NATIVE_PIN
+            with self._connect() as db:
+                measured = db.execute(
+                    """SELECT payload_json FROM attempt_events WHERE attempt_id=?
+                       AND kind='native_output_measurement' ORDER BY sequence DESC LIMIT 1""",
+                    (attempt.id,)).fetchone()
+            measurement = json.loads(measured[0]) if measured is not None else {}
+            scope_valid = (
+                operation.pin == NATIVE_PIN
+                and operation_manifest.get("source", {}).get("asset_id") == scene.source.asset_id
+                and operation_manifest.get("source", {}).get("sha256") == scene.source.sha256
+                and measurement.get("sha256") == evidence.sha256
+                and measurement.get("frame_count") == evidence.frame_count
+                and measurement.get("timebase") == json.loads(evidence.timebase.to_json())
+                and isinstance(measurement.get("audio_policy"), str)
+                and evidence.timebase == operation.window.render_timebase and evidence.receipt is None)
+            receipt_valid, terminal_from = True, AttemptState.PREPARED
+        elif camera:
+            scope_valid = self._camera_take_scope(
+                attempt, operation, operation_manifest, scene, evidence
+            )
+            receipt_valid, terminal_from = True, AttemptState.PREPARED
+        else:
+            character = self.get_character_version(*operation.character_version)
+            self.verify_preparation_binding(operation.project_id, operation.id, operation.fingerprint,
+                source_asset_id=scene.source.asset_id,
+                reference_asset_ids=tuple(character.reference_asset_ids))
+            scope_valid = evidence.timebase == Timebase(1, 24)
+            receipt_valid, terminal_from = (self._receipt(attempt) == evidence.receipt,
+                                            AttemptState.DOWNLOADING)
+        if (attempt.mode != ExecutionMode.DRY_RUN or not receipt_valid
                 or evidence.frame_count != operation.window.expected_decoder_frames
-                or evidence.timebase != Timebase(1, 24)
+                or not scope_valid
                 or operation.shot_id not in {shot.id for shot in scene.shots}):
             raise ValidationError("take output does not match its dry-run attempt")
         self._protected_binding_asset(attempt.project_id, evidence.asset_id, evidence.sha256,
                                       {"attempt_output"})
         with self._transaction() as db:
-            fenced = self._fenced(db, fence, AttemptState.DOWNLOADING)
+            fenced = self._fenced(db, fence, terminal_from)
             if (fenced.project_id, fenced.operation_id) != (attempt.project_id, attempt.operation_id):
                 raise ValidationError("take attempt scope mismatch")
             existing = db.execute("SELECT * FROM takes WHERE attempt_id=?", (attempt.id,)).fetchone()
@@ -1005,14 +1767,14 @@ class WorkspaceStore:
                 take = self._take(db, existing)
                 if take.output != evidence:
                     raise AttemptConflictError("attempt output is immutable")
-                self._write_state(db, fence, AttemptState.DOWNLOADING, "completed", {})
+                self._write_state(db, fence, terminal_from, "completed", {})
                 return take
             take_id = "take-" + uuid.uuid4().hex
             db.execute("INSERT INTO takes VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
                 take_id, attempt.project_id, operation.scene_revision_id, operation.shot_id,
                 attempt.id, operation.id, evidence.asset_id, evidence.sha256, evidence.frame_count,
                 evidence.timebase.num, evidence.timebase.den, "dry_run", 1, _timestamp()))
-            self._write_state(db, fence, AttemptState.DOWNLOADING, "completed", {})
+            self._write_state(db, fence, terminal_from, "completed", {})
             return self._take(db, db.execute("SELECT * FROM takes WHERE take_id=?", (take_id,)).fetchone())
 
     def get_take(self, project_id: str, take_id: str) -> TakeRecord:
@@ -1584,7 +2346,7 @@ class WorkspaceStore:
         """Apply only unapplied versioned migrations inside one write transaction."""
         row = db.execute("SELECT COALESCE(MAX(version), 0) FROM schema_migrations").fetchone()
         current = int(row[0])
-        for version in range(current + 1, 5):
+        for version in range(current + 1, 10):
             statements = _M1_MIGRATION_STATEMENTS if version == 1 else ()
             for statement in statements:
                 db.execute(statement)
@@ -1600,11 +2362,40 @@ class WorkspaceStore:
                 db.execute(_PREPARATION_BINDING_DELETE_TRIGGER)
             if version == 4:
                 _evidence_triggers(db)
+            if version == 5:
+                db.execute(_JOINT_SCENE_REFERENCE_BUNDLES_SQL)
+                db.execute(_TARGET_RIGHTS_RECORDS_SQL)
+                for statement in _JOINT_SCENE_REFERENCE_TRIGGERS:
+                    db.execute(statement)
+            if version == 6:
+                db.execute(_JOINT_OPERATIONS_SQL)
+                db.execute(_JOINT_ATTEMPTS_SQL)
+                db.execute(_JOINT_ATTEMPT_OUTPUTS_SQL)
+                for statement in _JOINT_OPERATION_TRIGGERS:
+                    db.execute(statement)
+            if version == 7:
+                db.execute(_JOINT_ATTEMPT_OUTPUTS_SQL)
+                for statement in _JOINT_OPERATION_TRIGGERS:
+                    db.execute(statement)
+            if version == 8:
+                db.execute(_JOINT_TARGET_QC_SQL)
+                db.execute(_JOINT_AUDIO_EVIDENCE_SQL)
+                db.execute(_JOINT_PROVENANCE_PACKS_SQL)
+                for statement in _JOINT_QC_TRIGGERS:
+                    db.execute(statement)
+            if version == 9:
+                db.execute(_WEBHOOK_SUBSCRIPTIONS_SQL)
+                db.execute(_WEBHOOK_DELIVERIES_SQL)
             db.execute(
                 "INSERT INTO schema_migrations VALUES (?, ?, ?)",
                 (version, {1: "managed_milestone_one_schema", 2: "scene_scoped_take_contract",
                            3: "concrete_preparation_bindings",
-                           4: "replay_and_unqualified_import_evidence"}[version], _timestamp()),
+                           4: "replay_and_unqualified_import_evidence",
+                           5: "joint_scene_reference_rights",
+                           6: "joint_operation_attempts",
+                           7: "joint_attempt_outputs",
+                           8: "joint_target_qc_and_provenance",
+                           9: "signed_durable_webhooks"}[version], _timestamp()),
             )
 
     def save_scene_revision(self, scene: SceneRevision) -> SceneRevision:
@@ -1795,6 +2586,49 @@ class WorkspaceStore:
             raise ValidationError("preparation binding asset role, ownership, or hash is invalid")
         return record
 
+    def _validate_binding_casting(
+        self,
+        operation: ResolvedOperation,
+        envelope: dict[str, Any],
+        manifest: dict[str, Any],
+    ) -> None:
+        expected_manifest = manifest.get("casting")
+        envelope_casting = envelope.get("casting")
+        if expected_manifest is None:
+            if envelope_casting is not None:
+                raise ValidationError("casting evidence is not part of the canonical operation")
+            return
+        if not isinstance(expected_manifest, dict) or not isinstance(envelope_casting, dict):
+            raise ValidationError("casting binding metadata is malformed")
+        asset_id = envelope_casting.get("asset_id")
+        sha256 = envelope_casting.get("sha256")
+        if not isinstance(asset_id, str) or not isinstance(sha256, str):
+            raise ValidationError("casting binding asset association is malformed")
+        asset = self._protected_binding_asset(
+            operation.project_id, asset_id, sha256, {"cast_plan"}
+        )
+        try:
+            plan = CastPlan.from_json(
+                self.resolve_asset(asset.asset_id).path.read_text(encoding="utf-8")
+            )
+        except (OSError, UnicodeError, ValueError) as error:
+            raise ValidationError("casting binding plan is malformed") from error
+        expected = casting_evidence(plan, asset.sha256)
+        if (
+            canonical_plan_bytes(plan) != self.resolve_asset(asset.asset_id).path.read_bytes()
+            or envelope_casting != {
+                **expected, "asset_id": asset.asset_id, "sha256": asset.sha256
+            }
+            or expected_manifest != expected
+            or plan.project_id != operation.project_id
+            or plan.scene_revision_id != operation.scene_revision_id
+            or plan.shot_id != operation.shot_id
+            or len(plan.targets) != 1
+            or plan.targets[0].character_version != operation.character_version
+            or plan.tracks[0].selection != "largest_person"
+        ):
+            raise ValidationError("casting binding does not match the canonical operation")
+
     def save_preparation_binding(
         self,
         operation: ResolvedOperation,
@@ -1830,6 +2664,7 @@ class WorkspaceStore:
         ):
             raise ValidationError("binding envelope does not match operation or typed roles")
         manifest = json.loads(operation.canonical_json)
+        self._validate_binding_casting(operation, envelope, manifest)
         if (
             graph.get("semantic_sha256") != manifest["graph"]["resolved_semantic_sha256"]
             or envelope["source"].get("sha256") != manifest["source"]["sha256"]
@@ -2015,6 +2850,7 @@ class WorkspaceStore:
             raise ValidationError("persisted binding envelope association mismatch")
         operation = self.get_operation(str(row["project_id"]), str(row["operation_id"]))
         manifest = json.loads(operation.canonical_json)
+        self._validate_binding_casting(operation, envelope, manifest)
         graph_asset = self._protected_binding_asset(
             str(row["project_id"]), str(row["graph_asset_id"]), str(row["graph_sha256"]), {"managed_graph"}
         )
@@ -2165,6 +3001,39 @@ class WorkspaceStore:
             if fingerprint != record.sha256:
                 raise AssetIntegrityError("protected asset bytes do not match the recorded fingerprint")
         return ResolvedAsset(record, resolved)
+
+    def list_recipe_manifest_assets(self, project_id: str) -> tuple[AssetRecord, ...]:
+        self.get_project(project_id)
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT asset_id,project_id,role,filename,media_type,size_bytes,sha256,
+                          protected,created_at FROM assets
+                   WHERE project_id=? AND role='recipe_manifest' ORDER BY filename,created_at""",
+                (project_id,),
+            ).fetchall()
+        return tuple(self._asset(row) for row in rows)
+
+    def list_recipe_package_assets(self, project_id: str) -> tuple[AssetRecord, ...]:
+        self.get_project(project_id)
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT asset_id,project_id,role,filename,media_type,size_bytes,sha256,
+                          protected,created_at FROM assets
+                   WHERE project_id=? AND role='recipe_package' ORDER BY filename,created_at""",
+                (project_id,),
+            ).fetchall()
+        return tuple(self._asset(row) for row in rows)
+
+    def list_native_effect_contract_assets(self, project_id: str) -> tuple[AssetRecord, ...]:
+        self.get_project(project_id)
+        with self._connect() as db:
+            rows = db.execute(
+                """SELECT asset_id,project_id,role,filename,media_type,size_bytes,sha256,protected,created_at
+                   FROM assets WHERE project_id=? AND role='native_effect_contract'
+                   ORDER BY filename,created_at""", (project_id,),
+            ).fetchall()
+        return tuple(self._asset(row) for row in rows)
+
     def create_character_version(
         self, name: str, reference_asset_ids: list[str], description: str = "") -> CharacterVersionRecord:
         safe_name = _text(name, "character name", maximum=200)

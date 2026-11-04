@@ -1,0 +1,3 @@
+command=.venv/bin/python -m compileall -q app src tests/test_sa_m4_camera_studio_browser.py
+exit_code=0
+output=no syntax errors

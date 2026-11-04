@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "evidence": {
+        "durable_output_id": "joint_output-01e2e1f6965e44d782c40ae7a5bf5944",
+        "output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+        "provider_job_id": "39a84346-478c-4ba2-890d-0fc12e3d5e90",
+        "target_count": 3
+      },
+      "name": "real_multi_person_output",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "criteria_per_target": 9,
+        "record_count": 3,
+        "status": "complete",
+        "target_ids": [
+          "red-dress-lead",
+          "blue-plaid-lead",
+          "light-blue-lead"
+        ]
+      },
+      "name": "independent_target_qc",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "automated_legal_verification": false,
+        "human_inspection_state": "accepted",
+        "rights_record_count": 3
+      },
+      "name": "independent_target_rights",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "content_sha256": "5077a98d6504788606c4f7e9ee64d8e3b78451ec1bb32c68f58f37a58476c677",
+        "export_sha256": "96c2eaf9389ee46532ab00ebf107da5a13fe1cb0a0afaaae83b3e7e5a442473a",
+        "output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+        "rights_legal_verification": "not_verified"
+      },
+      "name": "canonical_provenance_pack",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "audio_codec": "aac",
+        "audio_policy": "h3_generated_not_exact_source_restored",
+        "frame_count": "141",
+        "output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+        "side_by_side_sha256": "f37fee57697275823a9b4a30add97ba5a3c57ca1b14038f86c434aeeba595b71",
+        "video_codec": "h264"
+      },
+      "name": "probe_and_review_media",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "operation_id": "jo_26a1474315e2e367fbdfbce226a25eb1",
+        "provenance_pack_rows": 1,
+        "target_qc_records": 3
+      },
+      "name": "restart_persistence",
+      "status": "pass"
+    },
+    {
+      "evidence": {
+        "accepted_at": "2026-11-02T03:54:11Z",
+        "output_hash_matches": true,
+        "pack_hash_matches": true,
+        "recorded": true,
+        "verdict": "accepted"
+      },
+      "name": "operator_final_acceptance",
+      "status": "pass"
+    }
+  ],
+  "failed_checks": [],
+  "hashes": {
+    "output_sha256": "abac2d22d14a3d50a0bd1afea2038309e399ce7a594935e7293be818c6e94508",
+    "provenance_pack_content_sha256": "5077a98d6504788606c4f7e9ee64d8e3b78451ec1bb32c68f58f37a58476c677",
+    "provenance_pack_export_sha256": "96c2eaf9389ee46532ab00ebf107da5a13fe1cb0a0afaaae83b3e7e5a442473a"
+  },
+  "schema_version": 1,
+  "state": "complete"
+}

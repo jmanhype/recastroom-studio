@@ -22,7 +22,7 @@ from openjutsu.archive import ArchiveSearchError, search_public_video_sources
 from openjutsu.config import load_settings
 from openjutsu.media import make_side_by_side, restore_source_audio
 from openjutsu.pipeline import prepare_workflow
-from openjutsu.readiness import check_sdk_configuration, renderer_readiness
+from openjutsu.readiness import check_sdk_configuration, recipe_readiness_snapshots, renderer_readiness
 from openjutsu.scene import analyze_scene
 from openjutsu.studio_catalog import catalog
 from openjutsu.workflow import WorkflowError, prepared_run_contract
@@ -39,6 +39,10 @@ from openjutsu.attempt_worker import _pending, cpu_adapters, run_once
 
 from .project_api import create_project_router
 from .m1_api import create_m1_router
+from .queue_api import create_queue_router
+from .recipe_api import create_recipe_router
+from .developer_api import create_developer_router, install_developer_error_handlers
+from .webhook_api import create_webhook_router
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -97,8 +101,18 @@ async def _worker_lifespan(_app: FastAPI):
         app.state.worker_error = app.state.worker_error or None
 
 
-app = FastAPI(title="RecastRoom Studio", version="0.3.5", lifespan=_worker_lifespan)
+app = FastAPI(title="RecastRoom Studio", version="0.4.0", lifespan=_worker_lifespan)
 app.state.workspace_store = PROJECT_STORE
+install_developer_error_handlers(app)
+
+
+def _recipe_readiness() -> dict[object, object]:
+    return recipe_readiness_snapshots(
+        SETTINGS.backend,
+        SETTINGS.comfy_url,
+        api_key=SETTINGS.comfy_api_key,
+        base_url=SETTINGS.comfy_base_url, asset_bridge=os.environ.get("COMFY_SDK_ASSET_BRIDGE"),
+    )
 
 
 def _workspace_store() -> WorkspaceStore:
@@ -114,7 +128,9 @@ def _workspace_store() -> WorkspaceStore:
 
 @app.middleware("http")
 async def synchronize_workspace_store(request: Request, call_next) -> Response:
-    if request.url.path.startswith(("/api/projects", "/api/characters", "/api/assets", "/api/jobs")):
+    if request.url.path.startswith(
+        ("/api/developer", "/api/projects", "/api/characters", "/api/assets", "/api/jobs", "/api/recipes")
+    ):
         _workspace_store()
     return await call_next(request)
 
@@ -144,7 +160,7 @@ def health() -> dict:
 
 @app.get("/api/workflows")
 def workflows() -> dict:
-    return catalog()
+    return catalog(_recipe_readiness())
 
 
 @app.get("/api/proof/comfy-api-sdk-c1")
@@ -817,6 +833,15 @@ def job_prompt(job_id: str) -> FileResponse:
 
 
 app.include_router(create_project_router(PROJECT_STORE))
-app.include_router(create_m1_router(PROJECT_STORE, ffprobe=SETTINGS.ffprobe))
+app.include_router(create_m1_router(PROJECT_STORE, ffprobe=SETTINGS.ffprobe, ffmpeg=SETTINGS.ffmpeg))
+app.include_router(create_queue_router(PROJECT_STORE, readiness_provider=_recipe_readiness))
+app.include_router(create_recipe_router(PROJECT_STORE, readiness_provider=_recipe_readiness))
+app.include_router(create_developer_router(PROJECT_STORE))
+app.include_router(
+    create_webhook_router(
+        PROJECT_STORE,
+        allow_non_loopback=SETTINGS.webhook_allow_non_loopback,
+    )
+)
 app.mount("/media", StaticFiles(directory=ROOT / "media"), name="media")
 app.mount("/", StaticFiles(directory=ROOT / "app/web", html=True), name="web")

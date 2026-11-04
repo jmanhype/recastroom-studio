@@ -1,0 +1,5 @@
+command=pvg verify app/m1_api.py app/web/index.html app/web/production_desk.js src/openjutsu/edit_service.py src/openjutsu/media.py src/openjutsu/take_service.py tests/test_sa_m3_studio_browser.py --format=text --include-tests
+commit=a13997b283b7baa476905869bcb91fd928d5fd38
+started=2026-11-03T19:50:35Z
+VERIFY: PASSED (6 files scanned, 0 issues)
+exit_code=0

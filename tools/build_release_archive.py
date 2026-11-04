@@ -28,6 +28,9 @@ EXCLUDED_PREFIXES = (".paivot", ".vault", ".claude", "work")
 EXCLUDED_FILES = {
     "tools/build_keeper_evidence.py",
     "tools/initialize_contest_backlog.py",
+    "docs/evidence/sa-m4-camera-studio/full-test-final.log",
+    "docs/evidence/sa-m4-camera-studio/full-test-local-venv.log",
+    "tests/test_m2_completion_gate.py",
 }
 
 

@@ -1,6 +1,8 @@
 # Pipeline
 
-RecastRoom Studio currently uses a 29-node MiniMax H3 Ref2VA graph optimized for one-person dialogue replacement.
+The guided path uses a 29-node MiniMax H3 Ref2VA graph optimized for one-person
+dialogue replacement. The advanced multi-person lane uses an explicit joint
+graph with separate target plans and review records.
 
 ## Conditioning
 

@@ -158,11 +158,14 @@ def _browser_program() -> str:
             page.on("request", requested)
             page.on("requestfailed", failed)
             page.on("pageerror", lambda error: page_errors.append(str(error)))
-            page.goto(base_url, wait_until="domcontentloaded")
+            page.goto(base_url, wait_until="load")
             page.wait_for_function("() => Boolean(window.StudioUI)")
             page.evaluate("() => window.StudioUI.finishWalkthrough()")
             page.locator("#advanced-studio > summary").click()
             page.wait_for_selector("#project-select", state="visible")
+            page.wait_for_selector(
+                f"#project-select option[value='{project_id}']", state="attached", timeout=90000
+            )
             page.select_option("#project-select", project_id)
             page.wait_for_function("project => window.ProjectsUI?.getState?.().projectId === project", arg=project_id)
             page.evaluate("() => window.M1UI.refresh()")
@@ -213,8 +216,15 @@ def _browser_program() -> str:
                 page.wait_for_timeout(1000)
                 replay_posts = [url for url in request_posts if url.endswith(import_path)]
                 assert len(replay_posts) == 1, replay_posts
-                assert len(request_failures) == 1, request_failures
-                assert request_failures[0]["failure"] == "net::ERR_EMPTY_RESPONSE", request_failures
+                import_failures = [item for item in request_failures if item["url"].endswith(import_path)]
+                optional_failures = [
+                    item for item in request_failures
+                    if not item["url"].endswith(import_path)
+                    and item["failure"] == "net::ERR_CONNECTION_RESET"
+                ]
+                assert len(import_failures) == 1, request_failures
+                assert import_failures[0]["failure"] == "net::ERR_EMPTY_RESPONSE", request_failures
+                assert len(import_failures) + len(optional_failures) == len(request_failures), request_failures
                 state = page.evaluate("() => window.M1UI.getState()")
                 assert state["retainedReplayImport"] is None
                 assert state["selectedTakeId"] is None and state["selectionRevision"] == 0

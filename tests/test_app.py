@@ -40,12 +40,13 @@ def test_workflow_catalog_prioritizes_recast_room_without_fake_readiness() -> No
     assert payload["studio"]["name"] == "RecastRoom Studio"
     workflows = {item["id"]: item for item in payload["workflows"]}
     assert workflows["recast-room"]["status"] == "Production"
-    assert workflows["recast-room"]["available"] is True
+    assert workflows["recast-room"]["available"] is False
+    assert workflows["recast-room"]["availability_reason"]
     assert workflows["recast-room"]["model"] == "MiniMax H3 Ref2VA"
-    assert workflows["custom-recast"]["available"] is True
+    assert workflows["custom-recast"]["available"] is False
     assert workflows["multi-person-recast"]["available"] is False
     assert workflows["multi-person-recast"]["badges"] == [
-        "Per-person consent", "Per-person QC", "Not in this release"
+        "Per-person consent", "Per-person QC", "Three-person capable"
     ]
     assert workflows["studio-queue"]["available"] is False
     assert workflows["cinematic-camera"]["available"] is False

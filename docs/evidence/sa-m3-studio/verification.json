@@ -1,0 +1,109 @@
+{
+  "schema_version": 1,
+  "scope": "original_sa_m3_studio",
+  "verification_source_commit": "8fba6f3c42c7ae1717d250fc4f13bf9d9db8fda9",
+  "round": "rework_after_pm_rejection",
+  "commands": [
+    {
+      "command": "/usr/bin/time -p .venv/bin/python -m compileall app src tests",
+      "exit_code": 0,
+      "log": "rework-compileall.log"
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q tests/test_sa_m3_studio_browser.py",
+      "exit_code": 0,
+      "count": "1 passed in 29.36s"
+    },
+    {
+      "command": ".venv/bin/python -m pytest -q",
+      "exit_code": 0,
+      "count": "510 passed in 723.38s",
+      "setup": "Temporarily linked the existing canonical work/m2-execution evidence to its expected ignored worktree path; removed the link after the run.",
+      "log": "rework-full-test.log"
+    },
+    {
+      "command": "pvg verify app/m1_api.py app/web/index.html app/web/production_desk.js src/openjutsu/edit_service.py src/openjutsu/media.py src/openjutsu/take_service.py tests/test_sa_m3_studio_browser.py --format=text --include-tests",
+      "exit_code": 0,
+      "result": "PASSED (6 files scanned, 0 issues)"
+    },
+    {
+      "command": "pvg gates --changed e2cad12 --format text",
+      "exit_code": 0,
+      "result": "PASS (22 warn, 0 skipped)"
+    }
+  ],
+  "browser_evidence": {
+    "project_id": "9a43be20383546df993ffbe85ff1288e",
+    "take_id": "take-800e4165943b4f48b0803933e1048d32",
+    "take_sha256": "513c45b60ec472154d9f1b68d97e3ff9a74656d1c9197c39b0d2a05d09f98239",
+    "selected_before_restart": "take-800e4165943b4f48b0803933e1048d32",
+    "download_bytes": 64276,
+    "download_sha256": "eaa9e9029a0ae12705000a554c3c16e6ea81000c7ea83906c8205b93994b5a54",
+    "requests": {
+      "all_loopback": true,
+      "total": 71,
+      "methods": {"GET": 64, "POST": 5, "PUT": 2},
+      "native_effect_post_count": 1
+    },
+    "refusal_counts": {
+      "attempts": 0,
+      "operations": 0,
+      "takes": 0,
+      "reviews": 0,
+      "selection_events": 0,
+      "edit_revisions": 0,
+      "exports": 0,
+      "provider_receipts": 0
+    },
+    "spend": {
+      "external_http_requests": 0,
+      "charge_bearing_attempts": 0,
+      "provider_receipts": 0,
+      "external_account_credentials_used": 0
+    },
+    "stdout_bytes": 0,
+    "stderr_bytes": 0,
+    "unreviewed_refusals": {
+      "alternate_button_disabled": true,
+      "alternate_click_sent_request": false,
+      "selection_status": 422,
+      "edit_status": 422,
+      "counts": {
+        "operations": 1,
+        "attempts": 1,
+        "takes": 1,
+        "reviews": 0,
+        "selection_events": 0,
+        "edit_revisions": 0,
+        "exports": 0,
+        "provider_receipts": 0
+      }
+    }
+  },
+  "screenshot_sha256": {
+    "contact-sheet.png": "77a345893883373bef8a43a32371cd749e27958b6318e176277bce008069cc6d",
+    "refusal.png": "5421d41ac99830e900f564bca161eb3b1732bad933e3fb3b75ddde2be7d12ce7",
+    "stale-refusal.png": "6504ea5e1f6ace3ea490ae9b3a256f22ef47e04597d436c03cffcacdca061f2b",
+    "native-comparison.png": "5a9b075c6ab8c4d8da8f3757b71ce2cb22423cdff64c1e389c0a0a70c187e263",
+    "unreviewed-selection-refusal.png": "668e34a975637acdc71708a4c56980ff9c8c06402fecace4e0b8412e98d0d961",
+    "fixed-edit.png": "8be9f67e9c03ce6ddf5c760e6ac65c6a5978be2b2b32f258c378497e46e65b2e",
+    "restart.png": "64644c0fa974db1e27870270d7a06fd2d439e1ba29302a53f55f467cfd4bf324"
+  },
+  "retained_local": {
+    "manifest": "retained-local.sha256",
+    "path": "docs/evidence/sa-m3-studio/fixed-edit.mp4",
+    "bytes": 64276,
+    "sha256": "eaa9e9029a0ae12705000a554c3c16e6ea81000c7ea83906c8205b93994b5a54",
+    "committed": false,
+    "note": "Ignored retained-local download bytes; verify with retained-local.sha256 only when the file remains present."
+  },
+  "codebase_memory": {
+    "graph_tools_available": false,
+    "fallback": "Targeted source/rg structural references and exact test/source review; no graph completeness claim made."
+  },
+  "cleanup": {
+    "temporary_.venv_symlink_removed": true,
+    "temporary_work_m2_execution_symlink_removed": true,
+    "unrelated_test_side_effect_restored": "docs/evidence/sa-m3-native-effect/native-effect.json"
+  }
+}

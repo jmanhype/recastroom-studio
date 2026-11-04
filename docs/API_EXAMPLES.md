@@ -39,6 +39,47 @@ curl --fail http://127.0.0.1:8768/api/workflows
 
 The response identifies the production Recast Room workflow, the advanced custom
 graph path, and concept lanes that are intentionally unavailable in this release.
+Use `/api/recipes/v1` for typed manifests: availability is readiness-derived, and concepts expose no runnable action.
+
+## Production desk operation
+
+```bash
+curl --fail http://127.0.0.1:8768/api/projects/PROJECT_ID/recipe-operations \
+  -H 'Content-Type: application/json' \
+  -d '{"recipe_id":"recast-room","recipe_version":"v1","recipe_manifest_sha256":"MANIFEST_SHA256","scene_revision_id":"SCENE_ID","shot_id":"SHOT_ID","character_version":["CHARACTER_ID",1],"seed":117,"rights_attested":true}'
+```
+
+This binds the typed recipe identity/hash into durable operation provenance and returns deterministic dry-run readiness, runtime/cost facts, and the current queue. It never submits a provider attempt.
+
+## Durable queue
+
+```bash
+curl --fail http://127.0.0.1:8768/api/projects/PROJECT_ID/queue
+```
+
+Queue reads project durable SQLite attempts/events. Reconcile and cancel requests append intent only; neither invokes a provider.
+
+## Recipe packages
+
+```bash
+curl --fail --get \
+  http://127.0.0.1:8768/api/projects/PROJECT_ID/recipe-packages/PACKAGE_ID/export \
+  --data-urlencode "owner_approved=true" \
+  --data-urlencode "source=Owner project" \
+  --data-urlencode "license=MIT" \
+  --data-urlencode "wording=Owner-approved private transfer."
+```
+
+The response contains a deterministic private package, exact package-byte SHA-256, and the separate manifest-content SHA-256. Import the package JSON with `POST /api/projects/PROJECT_ID/recipe-packages`; malformed or tampered packages are refused before mutation and never start execution.
+
+### Local recipe gallery
+
+```bash
+curl --fail --get http://127.0.0.1:8768/api/recipes/v1/gallery \
+  --data-urlencode "limit=9" --data-urlencode "offset=0"
+```
+
+Only packages explicitly approved for the local gallery are listed. Entries are deterministic, paginated, public-safe, and expose provenance plus runtime/model/cost facts. Gallery import reuses the strict package endpoint and never starts execution.
 
 ## Archive.org source discovery
 

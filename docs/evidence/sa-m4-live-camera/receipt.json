@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "cap_cents": 15,
+  "wall_time_ms": 3999,
+  "authorization": {
+    "owner_approved": true,
+    "artifact": {
+      "filename": "owner-authorization.json",
+      "sha256": "427147c5e28176b474cf46014915b437f33bded2c84ab5041bec09ac6d0b23d4"
+    }
+  },
+  "endpoint": {
+    "configured": true,
+    "fingerprint": "63649426f23d907d1139eda7172d5b4975a5dcc823a5c69bd6e07383b09a87a4",
+    "probe_status": "passed"
+  },
+  "balance": {
+    "status": "recorded",
+    "before_cents": 0,
+    "after_cents": 0
+  },
+  "spend": {
+    "status": "recorded",
+    "cents": 0
+  },
+  "job": {
+    "status": "completed",
+    "id": "attempt-f642bec7c8f44a14b93a143368ec8ba4",
+    "attempts": 1
+  },
+  "artifact": {
+    "filename": "camera-render.nut",
+    "sha256": "ce94742664ba84b94fa3ec7e38e2e77ab15b2177c99b646e30e11e60237e5731"
+  },
+  "review": {
+    "owner_reviewed": true,
+    "verdict": "approved"
+  },
+  "source": {
+    "project_id": "c00b5dfcfd584685a9387e340514a49b",
+    "asset_id": "5bfe66870fc64005ae2b6fd2dfe715a2",
+    "sha256": "f031c51eb79dba93bd53f892b22fc27e35aa78e671b15ffbf73c23aa2f9e267d",
+    "media_type": "video/mp4",
+    "width": 1280,
+    "height": 426,
+    "frame_count": 240,
+    "timebase": {
+      "num": 1,
+      "den": 24
+    },
+    "cfr": true,
+    "has_audio": true,
+    "labels": [
+      "native_camera_transform",
+      "local_ffmpeg",
+      "is_3d=false",
+      "NOT 3D novel-view"
+    ]
+  },
+  "claims": {
+    "reangle_equivalence_claimed": false,
+    "recast_quality_claimed": false,
+    "three_d_capability_claimed": false
+  },
+  "receipt_sha256": "af8e05da756c9562833631dc230c3d44cb017be05e47fec0000dd7fc49c10f8a"
+}

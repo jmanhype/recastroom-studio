@@ -1,6 +1,6 @@
 [project]
 name = "recastroom-studio"
-version = "0.3.5"
+version = "0.4.0"
 description = "MiniMax H3 performance-preserving video recasting studio for ComfyUI"
 requires-python = ">=3.10"
 readme = "README.md"
@@ -11,10 +11,12 @@ dependencies = [
   "python-multipart>=0.0.9",
   "requests>=2.32",
   "comfy-sdk>=0.5.0",
+  "mcp>=1.30",
 ]
 
 [project.scripts]
 recastroom = "openjutsu.cli:main"
+recastroom-mcp = "openjutsu.mcp_server:main"
 
 [project.optional-dependencies]
 dev = [
@@ -33,3 +35,8 @@ packages = ["openjutsu"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+addopts = "-p no:pytest-responses"
+filterwarnings = [
+  "ignore::DeprecationWarning:fastapi.*",
+  "ignore::PendingDeprecationWarning:fastapi.*",
+]

@@ -166,7 +166,7 @@ def test_populated_v2_to_v3_migration_is_additive_and_idempotent(tmp_path: Path)
     with sqlite3.connect(database) as db:
         assert [row[0] for row in db.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )] == [1, 2, 3, 4]
+        )] == [1, 2, 3, 4, 5, 6, 7, 8, 9]
         objects = {row[0] for row in db.execute("SELECT name FROM sqlite_master")}
         assert {"preparation_bindings", "qualified_replay_receipts", "unqualified_import_evidence"} <= objects
         assert db.execute("SELECT COUNT(*) FROM qualified_replay_receipts").fetchone()[0] == 0

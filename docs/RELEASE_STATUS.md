@@ -1,12 +1,18 @@
 # Release status
 
-RecastRoom Studio `0.3.5` is a local-first production preview for one-person,
-continuous-shot dialogue recasting.
+RecastRoom Studio `0.4.0` is a local-first production preview for
+performance-preserving dialogue recasting and shot repair.
 
 ## Current capabilities
 
 - FastAPI studio and static web workspace
 - Default local preview mode
+- One-person guided recasting
+- Multi-person casting plans and a three-target joint H3 lane
+- Shot timeline and selective rerender navigation
+- Whole-frame, regional-matte, and source-composite native effects
+- Native camera viewport transforms, comparison, review, and fixed export
+- Durable developer events, CLI controls, signed webhooks, evidence export, and MCP tools
 - Local ComfyUI runner
 - Hosted Comfy adapter
 - Whisper-compatible word timing
@@ -20,11 +26,10 @@ continuous-shot dialogue recasting.
 
 ## Verification
 
-The current local suite reports:
+The v0.4 development suite reports:
 
 ```text
-408 passed
-1 known Starlette deprecation warning
+518 passed
 ```
 
 CI runs the same suite on Python 3.11 and 3.12.
@@ -39,6 +44,7 @@ CI runs the same suite on Python 3.11 and 3.12.
 
 ## Scope
 
-The bundled workflow is tuned for one performer in a continuous dialogue shot.
-Multi-person casting, arbitrary multi-shot scenes, and broad VFX lanes remain
-roadmap work rather than claimed production features.
+The guided workflow is tuned for one performer in a continuous dialogue shot.
+The advanced joint workflow supports three explicit targets. Native effects and
+camera viewport operations are deterministic local media transforms, not
+generative VFX or 3D novel-view synthesis.
