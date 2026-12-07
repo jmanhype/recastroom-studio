@@ -18,7 +18,7 @@ def test_ci_is_pinned_fast_and_reproducible():
     assert "cancel-in-progress: true" in text
     assert "contents: read" in text
     assert "timeout-minutes: 20" in text
-    assert "runs-on: macos-14" in text
+    assert "runs-on: macos-15" in text
     assert 'python-version: ["3.11", "3.12"]' in text
     assert "apt-get" not in text
     assert "brew tap-new recastroom/legacy" in text
