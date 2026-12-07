@@ -246,11 +246,17 @@ class QueueService:
         )
 
 
+_FORBIDDEN_MARKERS = (
+    "/users/", "workspace.sqlite3", "asset_id", "api_key", "credential",
+    "authorization:", "127.0.0.1", "localhost",
+)
+
+
 def public_queue_json(items: list[QueueItem]) -> list[dict[str, Any]]:
     """Serialize only public-safe fields and fail closed if private data appears."""
     result = [item.as_dict() for item in items]
-    serialized = json.dumps(result, sort_keys=True)
-    forbidden = ("/Users/", "workspace.sqlite3", "asset_id", "api_key", "credential", "authorization:", "127.0.0.1", "localhost")
-    if any(value in serialized.lower() for value in forbidden):
+    serialized = json.dumps(result, sort_keys=True).casefold()
+    forbidden = tuple(marker.casefold() for marker in _FORBIDDEN_MARKERS)
+    if any(value in serialized for value in forbidden):
         raise QueueServiceError("queue response contains private or local data")
     return result
