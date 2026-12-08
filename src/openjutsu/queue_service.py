@@ -247,8 +247,8 @@ class QueueService:
 
 
 _FORBIDDEN_MARKERS = (
-    "/users/", "workspace.sqlite3", "asset_id", "api_key", "credential",
-    "authorization:", "127.0.0.1", "localhost",
+    "/users/", "/home/", "/var/", "c:\\", "workspace.sqlite3", "asset_id",
+    "api_key", "credential", "authorization:", "127.0.0.1", "localhost",
 )
 
 
