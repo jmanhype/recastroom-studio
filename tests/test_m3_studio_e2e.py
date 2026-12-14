@@ -9,6 +9,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tempfile
 from textwrap import dedent
 from typing import Any
 import wave
@@ -152,12 +153,18 @@ def _run_browser_phase(
             "state": state,
         }, indent=2, sort_keys=True), encoding="utf-8")
     ''')
-    result = subprocess.run(
-        [sys.executable, "-", str(phase), server.base_url, str(evidence), project_id,
-         selected_take_id or ""],
-        input=program, text=True, timeout=180, capture_output=True,
-        env={"PATH": os.environ["PATH"], "HOME": str(evidence), "TMPDIR": str(evidence)},
-    )
+    # Chrome derives its process-singleton socket from HOME/TMPDIR. Pointing
+    # those at the nested evidence directory pushes the SingletonSocket path
+    # past the ~108-char sockaddr_un limit on Linux, so the browser
+    # subprocess gets a short temp directory directly under the system temp
+    # root instead; it is removed after the phase, including on failure.
+    with tempfile.TemporaryDirectory(prefix="oj-m3-browser-") as short_tmp:
+        result = subprocess.run(
+            [sys.executable, "-", str(phase), server.base_url, str(evidence), project_id,
+             selected_take_id or ""],
+            input=program, text=True, timeout=180, capture_output=True,
+            env={"PATH": os.environ["PATH"], "HOME": short_tmp, "TMPDIR": short_tmp},
+        )
     (evidence / f"phase{phase}-stdout.log").write_text(result.stdout, encoding="utf-8")
     (evidence / f"phase{phase}-stderr.log").write_text(result.stderr, encoding="utf-8")
     assert result.returncode == 0, result.stdout + result.stderr
